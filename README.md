@@ -10,6 +10,8 @@
 - **Shows the fingers.** Left hand in blue, right hand in orange, finger numbers on the notes.
 - **One hand at a time.** Choose left, right or both, any section, and a slower speed.
 - **Checks long notes and the pedal**, not just the first press.
+- **Listens to your touch.** Shows how hard you play and tells you when the left hand drowns out the tune.
+- **Sums up every run**: accuracy, time, trouble spots and what to try next.
 - **Remembers the hard bars.** Every bar turns green or red, so you know what to practise next.
 - **Works on an iPad.** The piano connects to the computer, and the iPad follows over your home network.
 - **Bring your own music.** Import MusicXML, MXL or MIDI. Five demo songs are included.
