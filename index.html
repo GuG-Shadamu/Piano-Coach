@@ -568,7 +568,7 @@ function struck(m){down.add(m);
 let drag=null,skipTo=-1e9,leadTo=-1e9,halted=false;
 // carry on from score position t: everything from the nearest note onwards is to be played again
 function seek(t,settle){
-  hush();halted=false;leadTo=-1e9;
+  hush();halted=false;leadTo=-1e9;if(settle){tries=[];ahead=lag=0}
   const a=tA(),z=steps.at(-1)?.[0].t??a;pos=Math.max(a-.5,Math.min(z,t));if(!settle)return;
   let i=0;while(i+1<steps.length&&Math.abs(steps[i+1][0].t-pos)<=Math.abs(steps[i][0].t-pos))i++;idx=i;const x=steps[i]?.[0].t??a;skipTo=x;
   // what is to be played again is counted again
@@ -578,7 +578,7 @@ function seek(t,settle){
 let lap='',clean=0,spent=0,laps=[],lapBad={},lapTime=0,lapTouch=null;
 function reset(keep){
   remember();if(keep!==true){lap='';clean=0;laps=[];lapBad={};lapTime=0;lapTouch=null}spent=0;
-  on=halted=false;skipTo=leadTo=-1e9;const g=new Map();
+  on=halted=false;skipTo=leadTo=-1e9;tries=[];ahead=lag=0;const g=new Map();
   for(const n of song.notes){n.r=0;n.x=0;n.v=0;n.off=0;if(active(n)&&n.t>=tA()-1e-4&&n.t<tB()-1e-4){const k=Math.round(n.t*96);g.has(k)||g.set(k,[]);g.get(k).push(n)}}
   steps=[...g.values()];setHolds();range();idx=0;pos=tA()-(cfg.mode!=='tempo'?.5:song.beats*4/song.type);stats=song.bars.map(()=>({n:0,hit:0,bad:0,wait:0,slip:0,extra:0}));stats.key=cfg.mode==='demo'?'':cfg.song+cfg.hand;stats.mode=cfg.mode;fillSec();
   lastBeat=-1e9;armKey='';pedLog=[{p:-1e9,d:pedDown}];stepAt=performance.now();ui();tell()}
@@ -756,8 +756,40 @@ function played(m,exact){ // a key went down (MIDI, screen, or a confirmed micro
   if(!on||cfg.mode==='demo'){if(exact){felt('',null,m);flash.set(m,{c:'#b4b9bf',t:performance.now()+250,v:vel})}return}
   if(exact&&cfg.mode==='tempo'&&!inTime(m))return;
   const c=cfg.mode==='wait'?(steps[idx]||[]):windowNotes().sort((a,b)=>Math.abs(a.t-pos)-Math.abs(b.t-pos)),n=c.find(n=>n.m===m&&!n.r);
+  if(cfg.mode==='wait'&&exact&&steps[idx]){
+    // going back, but this is the key it stopped at before: go on from there
+    if(!n&&idx<ahead&&steps[ahead]&&!c.some(x=>x.m===m)&&steps[ahead].some(x=>x.m===m)){jumpAhead();return played(m,exact)}
+    const miss=!n&&!c.some(x=>x.m===m);if(miss||tries.length||idx<ahead)tries.push({m,miss,b:steps[idx][0].b});
+    if(miss){wrong(m);if(goneBack())flash.set(m,{c:C.ok,t:performance.now()+(vel?600:260),v:vel,b:performance.now()});if(tries.length>16)tries.shift();return}
+    if(tries.length>8&&!tries.slice(-8).some(x=>x.miss))tries=idx<ahead?tries.slice(-8):[]}
   if(n){const q=c.filter(x=>x!==n&&x.m===m&&!x.r&&Math.abs(x.t-n.t)<.01);for(const x of q){x.r=1;if(cfg.mode==='tempo')stats[x.b].hit++}n.r=1;n.v=vel;felt(n.h,n);flash.set(m,{c:C.ok,t:performance.now()+(vel?600:260),v:vel,b:performance.now()});if(cfg.mode==='tempo'){stats[n.b].hit++;if(oops&&performance.now()-oops>1500)tell()}else{const e=holding(n.t).filter(y=>due(y,n.t)&&(cfg.hold==='strict'||y.slipAt<0));for(const y of e)slip(y,idx);next();if(e.length&&on&&cfg.hold!=='strict')tell(e.map(who).join(Z('、',', '))+Z(' 松早了，算错一次。',' released too early. That counts as a mistake.'))}}
   else if(exact&&!c.some(n=>n.m===m))wrong(m)}
+// ---- Wait for me: after a slip people often start again a little earlier. tries: the keys since the first one that did not fit;
+// ahead: the step reached before going back (0 = not going back)
+// lag: how far it went back last, in case the music repeats and it took the wrong round.
+// It only ever looks back: never past the step reached before, so nothing unplayed is skipped
+let tries=[],ahead=0,lag=0;
+function goneBack(){ // do the latest keys, two of them unexpected, run along the score somewhere in the last six bars?
+  const top=Math.max(ahead,idx),b0=steps[Math.min(top,steps.length-1)][0].b-6;let best=null;
+  const along=(q,j,end)=>{let s=j,did=new Set();for(const{m}of q){if(steps[s].every(n=>did.has(n.m))){s++;did=new Set();if(s>=end)return null}
+    if(did.has(m)||!steps[s].some(n=>n.m===m))return null;did.add(m)}return{s,did,q,first:!j||steps[j-1][0].b!==steps[j][0].b}};
+  // taken for going back, but the keys go on from where it stopped before
+  // one hand missed a note and the other plays on: that is not going back
+  if(!ahead)for(const h of'RL'){const on=steps.slice(idx,idx+9).flatMap(st=>st.filter(n=>n.h===h).map(n=>n.m)),q=tries.slice(tries.findIndex(x=>x.miss));let i=0;
+    if(q.every(x=>{const k=on.indexOf(x.m,i);if(k<0||k>i+3)return false;i=k+1;return true}))return false}
+  if(ahead>idx)for(let a=0;a<tries.length-1&&!best;a++)if(tries.slice(a).some(x=>x.miss))best=along(tries.slice(a),ahead,steps.length);
+  for(let a=0;a<tries.length-1&&!best;a++){const q=tries.slice(a);if(q.filter(x=>x.miss).length<2)break;
+    for(let j=Math.min(top,steps.length)-1;j>=0&&steps[j][0].b>=b0;j--){const f=along(q,j,top);
+      // several places fit: the start of a bar first, then the nearest
+      if(f){if(!best||f.first)best=f;if(f.first)break}}}
+  if(!best&&lag&&ahead>idx)for(let a=0;a<tries.length-1&&!best;a++){const q=tries.slice(a);if(q.filter(x=>x.miss).length<2)break;for(let j=idx+1;j<=Math.min(steps.length-1,ahead)&&!best;j++)best=along(q,j,steps.length)}
+  if(!best)return false;
+  for(const x of best.q)if(x.miss)stats[x.b].bad--; // those were no mistakes
+  steps.forEach((st,i)=>{for(const n of st){n.k=false;if(i<=Math.max(top,best.s))n.r=i<best.s||i===best.s&&best.did.has(n.m)?(n.r===3?3:1):0}});
+  for(let k=top;k<best.s;k++)stats[steps[k][0].b].n++;
+  ahead=best.s>=top?0:top;lag=ahead?top-best.s:0;idx=best.s;tries=[];stepAt=performance.now();
+  if(steps[idx].every(n=>n.r))next();else tell();return true}
+function jumpAhead(){for(;idx<ahead;idx++)for(const n of steps[idx])if(!n.r)n.r=1;ahead=0;stepAt=performance.now()}
 function wrong(m){
   flash.set(m,{c:C.bad,t:performance.now()+450});
   if(cfg.mode==='tempo'){stats[barAt(pos)].extra++;return tell(Z('多弹了 ','Extra note: ')+full({m,a:signOf(m)}))}
@@ -784,7 +816,7 @@ function pedText(){
     :` 踏板 ${o.n} 次里踩对 ${o.ok} 次`+(o.held?`，${o.held} 次该换时没有抬起`:'')+(o.miss?`，${o.miss} 次没有踩`:'')+(bs?`，在第 ${bs} 小节${o.bars.size>6?'等处':''}`:'')+'。'}
 function next(){
   if(!steps[idx].every(n=>n.r)||cfg.hold==='strict'&&holding(steps[idx][0].t).some(lost)){tell();return}
-  const s=stats[steps[idx][0].b],now=performance.now();s.n++;s.wait+=Math.min(15,(now-stepAt)/1000);stepAt=now;idx++;
+  const s=stats[steps[idx][0].b],now=performance.now();if(idx>=ahead){s.n++;s.wait+=Math.min(15,(now-stepAt)/1000)}stepAt=now;idx++;if(idx>=ahead)ahead=0;
   if(idx>=steps.length)finish();else tell()}
 let again=false;
 function finish(){
@@ -909,7 +941,7 @@ function link(){const was=midiOn;midiOn=usbOn||bleOn||padOn||linkOn;
   try{if(mine.some(s=>/for\s*river/i.test(titleOf(s))))store.set('river',1);
     else if(!store.get('river',0)){const q=await fetch('for-river.txt',{cache:'no-store'});if(q.ok){add({text:await q.text()});store.set('river',1)}}}catch{}
   // other songs in the folder are added once each, without leaving the current song
-  for(const[k,f]of[['riverbook','for-river-book.txt'],['faded','faded.txt']])try{if(!store.get(k,0)){const q=await fetch(f,{cache:'no-store'});if(q.ok){const text=await q.text();
+  for(const[k,f]of[['riverbook','for-river-book.txt'],['faded','faded.txt'],['tears','city-of-tears.txt']])try{if(!store.get(k,0)){const q=await fetch(f,{cache:'no-store'});if(q.ok){const text=await q.text();
     if(!mine.some(s=>titleOf(s)===titleOf({text}))){mine.push({id:'u'+Date.now()+k,text});store.set('songs',mine);fillSongs()}store.set(k,1)}}}catch{}
   // pedal and expression marks for a saved video version that has none; bars the user changed are left alone
   try{const old=mine.filter(s=>s.text&&/来自教学视频/.test(titleOf(s))&&!/\| M /.test(s.text));if(old.length){const q=await fetch('for-river.txt',{cache:'no-store'});if(q.ok){
@@ -918,7 +950,7 @@ function link(){const was=midiOn;midiOn=usbOn||bleOn||padOn||linkOn;
     store.set('songs',mine);if(!on&&old.some(s=>s.id===cfg.song))openSong(cfg.song)}}}catch{}
   // later corrections to the files in the folder reach a saved copy, unless the user has changed that copy
   try{const seen=store.get('filesync',{}),bare=t=>t.replace(/^parts:.*\n/m,'').trim();
-    for(const f of['for-river.txt','for-river-book.txt','faded.txt']){const q=await fetch(f,{cache:'no-store'});if(!q.ok)continue;const text=await q.text();
+    for(const f of['for-river.txt','for-river-book.txt','faded.txt','city-of-tears.txt']){const q=await fetch(f,{cache:'no-store'});if(!q.ok)continue;const text=await q.text();
       for(const s of mine.filter(s=>s.text&&titleOf(s)===titleOf({text})))if(s.text===text)seen[s.id]=text;
         else if(s.text===seen[s.id]||bare(s.text)===bare(text)){if(on&&s.id===cfg.song)continue;s.text=text;if(store.set('songs',mine))seen[s.id]=text;if(s.id===cfg.song)openSong(s.id)}}
     store.set('filesync',seen)}catch{}
@@ -1147,7 +1179,7 @@ function tick(){
   if(on&&song&&!drag){spent+=dt;
     if(useRec()&&rec.paused&&!rec.ended){seekRec();playRec()}
     const v=1/secPerBeat();
-    if(cfg.mode==='wait'){const g0=steps[idx]?.[0].t??pos;if(pos<g0)pos=Math.min(g0,pos+dt*Math.max(v,(g0-pos)*6));
+    if(cfg.mode==='wait'){const g0=steps[idx]?.[0].t??pos;if(pos<g0)pos=Math.min(g0,pos+dt*Math.max(v,(g0-pos)*6));else if(pos>g0)pos=Math.max(g0,pos-dt*Math.max(v,(pos-g0)*9));
       // nothing left to press here, for instance after a pause while a lost key was asked for
       if(steps[idx]?.every(n=>n.r)&&!(cfg.hold==='strict'&&holding(g0).some(lost)))next()}
     else{
