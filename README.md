@@ -1,20 +1,24 @@
+[中文](README.zh.md)
+
 # PianoCoach
 
-钢琴练习网页：显示五线谱和下落的音符，听你在电钢琴上弹的键，告诉你弹对没有。电脑和同一网络里的 iPad 都能看。
+A piano practice page. It shows a staff and falling notes, listens to the keys you play on a digital piano and tells you whether they are right. Use it on the computer or on an iPad on the same network. The interface is in English and Chinese; switch under Settings.
 
-## 使用（Windows）
+## Use (Windows)
 
-1. 需要 Python 和 Chrome 或 Edge。
-2. 第一次先运行 `build-link.cmd`，生成 `piano-link.exe`（负责连接琴）。
-3. 在 Windows 蓝牙设置里和电钢琴配对。
-4. 双击 `start.cmd`。练琴时留着最小化的 Piano 窗口，网页可以关。
-5. 用 iPad：在电脑网页上点“用 iPad 看谱”，会显示要打开的地址。
+1. You need Python, and Chrome or Edge.
+2. The first time, run `build-link.cmd`. It makes `piano-link.exe`, which talks to the piano.
+3. Pair the digital piano in the Windows Bluetooth settings.
+4. Double-click `start.cmd`. Keep the minimized Piano window open while you practise; the page itself can be closed.
+5. For an iPad, press "Use an iPad" on the computer's page. It shows the address to open.
 
-## 文件
+It has been used with one piano so far, a Roland NUVOLA-GX over Bluetooth.
 
-- `index.html`：整个网页
-- `serve.py`：在电脑上提供网页，把琴键传给 iPad
-- `piano-link.cs`：通过 Windows 接收琴键，也能让琴出声
-- `mic-draft.js`：麦克风功能的草稿，暂停中
+## Files
 
-谱子、录音和 iPad 地址里的密码不在这个仓库里，只存在电脑上。没有这些文件也能用，网页自带几首示例曲。
+- `index.html`: the whole page
+- `serve.py`: serves the page on the computer and passes the keys on to the iPad
+- `piano-link.cs`: receives the keys through Windows and can play notes on the piano
+- `mic-draft.js`: draft for listening through the microphone, paused
+
+Scores, recordings and the code in the iPad address are not in this repository. The page works without them and comes with three demo songs.
