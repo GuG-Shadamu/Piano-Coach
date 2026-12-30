@@ -4,7 +4,7 @@
 
 **Learn piano with falling notes and sheet music that wait for you.** Connect a digital piano, and PianoCoach shows which key to press with which finger, and moves on only when you get it right.
 
-![Practice screen: sheet music on top, falling notes in the middle, keyboard below](docs/practice.jpg)
+![Playing a few bars of Canon in D: the page waits at a wrong key, then shows the result bar by bar](docs/demo.gif)
 
 - **Waits for you.** Play at your own pace, or switch to keeping time with the beat.
 - **Shows the fingers.** Left hand in blue, right hand in orange, finger numbers on the notes.
@@ -14,6 +14,8 @@
 - **Works on an iPad.** The piano connects to the computer, and the iPad follows over your home network.
 - **Bring your own music.** Import MusicXML, MXL or MIDI. Five demo songs are included.
 - **Runs on your computer.** No account. In English and Chinese.
+
+![Practice screen with the pedal guide](docs/practice.jpg)
 
 ![Song page](docs/songs.jpg)
 
@@ -35,3 +37,7 @@ It has been used with one piano so far, a Roland NUVOLA-GX over Bluetooth.
 - `mic-draft.js`: draft for listening through the microphone, paused
 
 Scores, recordings and the code in the iPad address are not in this repository. The page works without them and comes with five demo songs.
+
+## License
+
+[MIT](LICENSE)
