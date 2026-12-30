@@ -2,7 +2,20 @@
 
 # PianoCoach
 
-A piano practice page. It shows a staff and falling notes, listens to the keys you play on a digital piano and tells you whether they are right. Use it on the computer or on an iPad on the same network. The interface is in English and Chinese; switch under Settings.
+**Learn piano with falling notes and sheet music that wait for you.** Connect a digital piano, and PianoCoach shows which key to press with which finger, and moves on only when you get it right.
+
+![Practice screen: sheet music on top, falling notes in the middle, keyboard below](docs/practice.jpg)
+
+- **Waits for you.** Play at your own pace, or switch to keeping time with the beat.
+- **Shows the fingers.** Left hand in blue, right hand in orange, finger numbers on the notes.
+- **One hand at a time.** Choose left, right or both, any section, and a slower speed.
+- **Checks long notes and the pedal**, not just the first press.
+- **Remembers the hard bars.** Every bar turns green or red, so you know what to practise next.
+- **Works on an iPad.** The piano connects to the computer, and the iPad follows over your home network.
+- **Bring your own music.** Import MusicXML, MXL or MIDI. Five demo songs are included.
+- **Runs on your computer.** No account. In English and Chinese.
+
+![Song page](docs/songs.jpg)
 
 ## Use (Windows)
 
