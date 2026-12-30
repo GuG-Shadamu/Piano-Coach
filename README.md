@@ -4,13 +4,15 @@
 
 **Learn piano with falling notes and sheet music that wait for you.** Connect a digital piano, and PianoCoach shows which key to press with which finger, and moves on only when you get it right.
 
+This is a casual, vibe-coded side project, and it borrows a lot from [Ivory](https://ivory-app.com/), including the look of the keyboard and the hills that show touch. For real practice, please use Ivory. PianoCoach is not affiliated with it.
+
 ![Playing a few bars of Canon in D: the page waits at a wrong key, then shows the result bar by bar](docs/demo.gif)
 
 - **Waits for you.** Play at your own pace, or switch to keeping time with the beat.
 - **Shows the fingers.** Left hand in blue, right hand in orange, finger numbers on the notes.
 - **One hand at a time.** Choose left, right or both, any section, and a slower speed.
 - **Checks long notes**, not just the first press. With the pedal shown, it also checks your pedalling when you keep time.
-- **Touch (beta, off by default).** Keys fill up to show how hard to play each note and how hard you did. Turn it on in Settings.
+- **Touch (beta, off by default).** A hill rises above each key: the higher it is, the harder you struck. The dashed line shows how hard to play. Turn it on in Settings.
 - **Sums up every run**: accuracy, time, trouble spots and what to try next.
 - **Remembers the hard bars.** Every bar turns green or red, so you know what to practise next.
 - **Works on an iPad.** The piano connects to the computer, and the iPad follows over your home network.
@@ -18,6 +20,8 @@
 - **Runs on your computer.** No account. In English and Chinese.
 
 ![Practice screen with the pedal guide](docs/practice.jpg)
+
+![Touch: the left hand played softer than the dashed line, the right hand a little harder](docs/touch.jpg)
 
 ![Song page](docs/songs.jpg)
 
