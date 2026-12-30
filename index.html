@@ -551,7 +551,8 @@ function release(m){down.delete(m);if(!on||cfg.mode==='demo'||pedDown)return;
 // a key of the connected piano went down; putting a lost key back is not a wrong note
 // vel: how hard the key now going down was struck (1-127; 0 = unknown, as on the screen or by microphone); touch: the latest ones
 let vel=0,touch=[];const loud=v=>v?Math.max(.12,Math.min(1,(v-15)/90)):.6;
-function felt(h){if(vel){touch.push({v:vel,h,t:performance.now()});if(touch.length>30)touch.shift()}}
+const stroke=new Map();
+function felt(h,n){if(vel){stroke.set(n?n.m:-1,{v:vel,t:performance.now(),want:n&&song.loud?.marked?strength(n):0});touch.push({v:vel,h,t:performance.now()});if(touch.length>30)touch.shift()}}
 // average strength of each hand in what has just been played; null when there is too little to compare
 function balance(){const f=h=>{const q=steps.flat().filter(n=>n.h===h&&n.v&&(n.r===1||n.r===2)).map(n=>n.v);return q.length<6?0:q.reduce((a,x)=>a+x,0)/q.length},R=f('R'),L=f('L');return cfg.hand==='B'&&R&&L?{R,L}:null}
 function struck(m){down.add(m);
@@ -721,7 +722,7 @@ function windowNotes(){ // tempo mode: notes that may be played now
 function played(m,exact){ // a key went down (MIDI, screen, or a confirmed microphone hit)
   if(!on||cfg.mode==='demo'){if(exact){felt('');flash.set(m,{c:'#e8c9bd',t:performance.now()+250,v:vel})}return}
   const c=cfg.mode==='wait'?(steps[idx]||[]):windowNotes(),n=c.find(n=>n.m===m&&!n.r);
-  if(n){const q=c.filter(x=>x!==n&&x.m===m&&!x.r&&Math.abs(x.t-n.t)<.01);for(const x of q){x.r=1;if(cfg.mode==='tempo')stats[x.b].hit++}n.r=1;n.v=vel;felt(n.h);flash.set(m,{c:C.ok,t:performance.now()+260,v:vel});if(cfg.mode==='tempo')stats[n.b].hit++;else{const e=holding(n.t).filter(y=>due(y,n.t)&&(cfg.hold==='strict'||y.slipAt<0));for(const y of e)slip(y,idx);next();if(e.length&&on&&cfg.hold!=='strict')tell(e.map(who).join(Z('、',', '))+Z(' 松早了，算错一次。',' released too early. That counts as a mistake.'))}}
+  if(n){const q=c.filter(x=>x!==n&&x.m===m&&!x.r&&Math.abs(x.t-n.t)<.01);for(const x of q){x.r=1;if(cfg.mode==='tempo')stats[x.b].hit++}n.r=1;n.v=vel;felt(n.h,n);flash.set(m,{c:C.ok,t:performance.now()+(vel?600:260),v:vel,b:performance.now()});if(cfg.mode==='tempo')stats[n.b].hit++;else{const e=holding(n.t).filter(y=>due(y,n.t)&&(cfg.hold==='strict'||y.slipAt<0));for(const y of e)slip(y,idx);next();if(e.length&&on&&cfg.hold!=='strict')tell(e.map(who).join(Z('、',', '))+Z(' 松早了，算错一次。',' released too early. That counts as a mistake.'))}}
   else if(exact&&!c.some(n=>n.m===m))wrong(m)}
 function wrong(m){
   flash.set(m,{c:C.bad,t:performance.now()+450});
@@ -1021,7 +1022,7 @@ function draw(){
   // light rising from the keys that are due or have just been struck
   const lh=Math.min(laneH,190),beam=(k,c,a)=>{g.globalAlpha=a;g.fillStyle=gr(ky-lh,ky,c+'00',c+'b3');const bw=Math.min(k.w,58);g.fillRect(k.x+(k.w-bw)/2,ky-lh,bw,lh);g.globalAlpha=1};
   for(const[m,n]of nextSet){const k=by.get(m);if(k)beam(k,C[n.h],cfg.mode==='wait'&&!calm?.65+.25*Math.sin(now/260):.8)}
-  for(const[m,f]of flash){const k=by.get(m),q=(f.t-now)/(f.c===C.ok?260:500);if(k&&q>0)beam(k,f.c,Math.min(1,q)*(cfg.touch?.35+.65*loud(f.v):1))}
+  for(const[m,f]of flash){const k=by.get(m),q=f.b?1-(now-f.b)/260:(f.t-now)/(f.c===C.ok?260:500);if(k&&q>0)beam(k,f.c,Math.min(1,q)*(cfg.touch?.35+.65*loud(f.v):1))}
   for(const n of song.notes){const k=by.get(n.m),y=ky-(n.t-pos)*ppb,h=Math.max(10,n.d*ppb-3);if(!k||y-h>ky||y<sh)continue;
     const nw=Math.min(k.w-3,46),nx=k.x+(k.w-nw)/2,a=active(n)&&n.t>=tA()-.001&&n.t<tB()-.001;if(n.r===1&&y>=ky-1&&!(n.k&&n.need&&n.need>=pos-.01))continue;
     g.globalAlpha=a?1:.25;g.fillStyle=n.r===2?C.bad:n.r===1?C.ok:C[n.h];rr(nx,y-h,nw,h,16);g.fill();if(h>14&&k.w>9){g.save();rr(nx,y-h,nw,h,16);g.clip();g.fillStyle='#00000021';g.fillRect(nx+nw*.8,y-h,nw*.2,h);g.fillStyle='#ffffff4d';g.fillRect(nx,y-h,nw*.16,h);g.restore();rr(nx,y-h,nw,h,16)}if(a&&on&&cfg.mode==='wait'&&steps[idx]?.includes(n)&&!n.r){g.lineWidth=3;g.strokeStyle='#fff';g.stroke()}
@@ -1031,20 +1032,25 @@ function draw(){
       if(l&&y-h+fs<by+1){g.fillStyle='#2b0a10';g.font=`700 ${fs}px "Noto Sans SC",sans-serif`;g.fillText(l,cx,by)}}
     g.globalAlpha=1}
   // a small burst where a right key was struck
-  if(!calm)for(const[m,f]of flash){const k=by.get(m),q=1-(f.t-now)/260;if(!k||f.c!==C.ok||q<0||q>1)continue;const cx=k.x+k.w/2,z=cfg.touch?loud(f.v):.6;g.fillStyle='#fff';g.globalAlpha=1-q;
+  if(!calm)for(const[m,f]of flash){const k=by.get(m),q=f.b?(now-f.b)/260:1-(f.t-now)/260;if(!k||f.c!==C.ok||q<0||q>1)continue;const cx=k.x+k.w/2,z=cfg.touch?loud(f.v):.6;g.fillStyle='#fff';g.globalAlpha=1-q;
     for(let i=0;i<7;i++){const a=Math.PI*(i+.5)/7,d=10+q*(20+i%3*10)*(.4+z*2);g.beginPath();g.arc(cx+Math.cos(a)*d,ky-Math.sin(a)*d,(1.4+z*3.4)*(1-q)+.6,0,7);g.fill()}g.globalAlpha=1}
   g.restore();
   // felt strip and keys
   if(cfg.ped)pedStrip(ky,32);
   g.fillStyle=C.lac;g.fillRect(0,kt,W,kh);
   const T=kt+5,kk=kh-5;
+  // a lit key is filled from the bottom like a gauge: how loud it should be, and once struck how loud it was, with a line where it should have been
+  const lit=(x,y,w,h,c,m,n,f)=>{const q=stroke.get(m),mine=q&&f&&f.c===C.ok&&f.v,lv=!cfg.touch||f&&!mine?1:mine?loud(q.v):n&&song.loud?.marked?loud(strength(n)):1,H=lv>=1?h:Math.max(34,h*lv);
+    g.save();g.clip();g.fillStyle=c;if(H<h){g.globalAlpha=.32;g.fillRect(x,y,w,h);g.globalAlpha=1}g.fillRect(x,y+h-H,w,H);
+    if(H<h){g.fillStyle='#ffffffb3';g.fillRect(x,y+h-H,w,2)}
+    if(mine&&q.want){g.fillStyle='#1c1416';g.fillRect(x,y+h-Math.max(34,h*loud(q.want))-2,w,4)}g.restore()};wanted(0);
   for(const pass of[0,1])for(const k of keys){if(k.b!==pass)continue;
-    const f=flash.get(k.m),n=nextSet.get(k.m),c=f&&f.t>now?f.c:n?C[n.h]:null,h=k.b?kk*.62:kk-3;
+    const n=nextSet.get(k.m),f0=flash.get(k.m),f=f0?.b&&n&&now-f0.b>260?null:f0,c=f&&f.t>now?f.c:n?C[n.h]:null,h=k.b?kk*.62:kk-3;
     const x=k.x+(k.b?0:.7),w=k.w-(k.b?0:1.4),dn=c?(k.b?0:3):0;
     if(k.b){g.fillStyle='#00000047';rr(x+2,T-4,w+1,h+9,5);g.fill();g.fillStyle='#0d0709';rr(x,T-4,w,h+4,4);g.fill();
-      g.fillStyle=c||gr(T,T+kk*.62,'#231a1d','#4b3d41','#2a2023');rr(x+w*.12,T-4,w*.76,h-(c?1:5),4);g.fill();if(!c){g.fillStyle='#ffffff30';g.fillRect(x+w*.2,T+h-12,w*.6,1.5)}}
+      g.fillStyle=gr(T,T+kk*.62,'#231a1d','#4b3d41','#2a2023');rr(x+w*.12,T-4,w*.76,h-(c?1:5),4);g.fill();if(c)lit(x+w*.12,T-4,w*.76,h-1,c,k.m,n,f&&f.t>now?f:null);if(!c){g.fillStyle='#ffffff30';g.fillRect(x+w*.2,T+h-12,w*.6,1.5)}}
     else{g.fillStyle='#b7a692';rr(x,T-4,w,h+4,6);g.fill();g.fillStyle=gr(T,T+kk,'#e4d8c8','#fffdf7','#fffdf7','#f1e8da');rr(x,T-4,w,h-3+dn,6);g.fill();
-      if(c){g.fillStyle=c;g.fill();g.fillStyle=gr(T,T+kk*.5,'#00000038','#00000000');g.fill()}}
+      if(c){lit(x,T-4,w,h-3+dn,c,k.m,n,f&&f.t>now?f:null);rr(x,T-4,w,h-3+dn,6);g.fillStyle=gr(T,T+kk*.5,'#00000038','#00000000');g.fill()}}
     g.textAlign='center';const cx=k.x+k.w/2;
     if(n?.need&&n.need>pos-.01&&k.w>8){const z=Math.min(k.b?16:15,k.w*(k.b?.95:.47)),q=n.f&&k.w>11?(k.b?34:25+Math.min(16,k.w*.6)*.8):k.b?10:30,miss=n.k&&n.r&&due(n,pos);
       if(miss){g.fillStyle=C.bad;rr(x,T-4,w,h+(k.b?2:0),5);g.fill()}
