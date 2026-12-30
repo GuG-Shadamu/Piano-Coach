@@ -3,7 +3,6 @@
 <head>
 <meta charset="utf-8">
 <title>跟谱学琴</title>
-<meta name="claude:search" content="A piano practice app in Chinese. Import sheet music as a photo, PDF, MusicXML or MIDI file, then follow falling notes and a scrolling staff onto a lit keyboard while the page listens through the microphone and waits for the right keys. An optional pedal guide shows when to press, change and lift the sustain pedal. Burgundy lane, white sheet strip and ivory keys; similar to Synthesia or Simply Piano.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Music&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Serif+SC:wght@700&display=swap">
 <style>
@@ -92,7 +91,10 @@ input[type=number]{width:64px;min-height:44px;border:0;border-radius:12px;paddin
 .opt{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:56px;border-bottom:1px solid #e6dacb}.opt label{flex:1;white-space:normal}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 #drop{border:2px dashed #b08a92;border-radius:16px;padding:28px 16px;text-align:center;margin-top:12px}
-#txt{width:100%;height:44vh;border:1px solid #cdbcae;border-radius:12px;padding:10px;background:#fff;color:var(--ink);font:14px/1.6 Consolas,Menlo,monospace;white-space:pre;overflow:auto}
+dialog h3{margin:22px 0 4px;font:700 20px var(--serif)}dialog ol{margin:10px 0 0;padding-left:22px}dialog li{margin:10px 0}
+#aitext{display:block;height:92px;margin:8px 0}
+#txt,#aitext{width:100%;border:1px solid #cdbcae;border-radius:12px;padding:10px;background:#fff;color:var(--ink);font:14px/1.6 Consolas,Menlo,monospace}
+#txt{height:44vh;border:1px solid #cdbcae;border-radius:12px;padding:10px;background:#fff;color:var(--ink);font:14px/1.6 Consolas,Menlo,monospace;white-space:pre;overflow:auto}
 #warn,#istat{color:#a3152a;white-space:pre-wrap;margin-top:8px}
 #score{font:700 60px/1.1 var(--serif);color:#5b1529}
 #sumb{height:18px;margin:16px 0 4px}#sumb i{background:#dccdbd}#sumb i.k1{background:#2f9d62}#sumb i.h1{background:#d2303f}
@@ -146,11 +148,15 @@ input[type=number]{width:64px;min-height:44px;border:0;border-radius:12px;paddin
 </dialog>
 <dialog id="dimp">
   <h2 data-en="Import your score">导入你的谱子</h2>
-  <p data-en="Claude reads photos and PDFs. Each page takes a minute or two and may contain mistakes, so check the result. If you have a MusicXML or MIDI file, use that instead: its notes are the most accurate.">照片或 PDF 由 Claude 识谱，每页大约要一两分钟，难免有错，导入后请核对。如果有 MusicXML 或 MIDI 文件，优先用它们，音符最准。</p>
-  <div id="drop"><button class="main" id="pick" data-en="Choose files">选择文件</button><p data-en="Or drag files here. JPG, PNG, PDF, MusicXML, MXL, MIDI, and TXT in the “Edit score” format all work. You can select several photos at once.">也可以把文件拖到这里。支持 JPG、PNG、PDF、MusicXML、MXL、MIDI，以及“改谱”格式的 TXT，多页照片可以一次全选。</p></div>
-  <input type="file" id="file" multiple hidden accept="image/*,.txt,.pdf,.xml,.musicxml,.mxl,.mid,.midi">
+  <div id="drop"><button class="main" id="pick" data-en="Choose a file">选择文件</button><p data-en="Or drag it here. MusicXML, MXL, MIDI, or TXT in the “Edit score” format.">也可以把文件拖到这里。支持 MusicXML、MXL、MIDI，以及“改谱”格式的 TXT。</p></div>
+  <input type="file" id="file" multiple hidden accept=".txt,.xml,.musicxml,.mxl,.mid,.midi">
+  <h3 data-en="Only a photo or a PDF?">只有照片或 PDF？</h3>
+  <p data-en="Let an AI chat that can read pictures write it out, such as ChatGPT, Claude or Gemini. It can make mistakes, so check the notes afterwards.">让能看图的 AI 帮你抄成文字，比如 ChatGPT、Claude、Gemini。AI 可能抄错，导入后请核对。</p>
+  <ol><li><button id="aicopy" data-en="Copy the instructions">复制说明</button></li>
+  <li data-en="Paste them into the AI chat, add your photos or PDF and send.">粘贴到 AI 的聊天框，附上照片或 PDF，发送。</li>
+  <li><label for="aitext" data-en="Paste its whole answer here:">把它的回答全部粘贴到这里：</label><textarea id="aitext" spellcheck="false" placeholder="1 | R E4:1 E4:1 F4:1 G4:1 | L C3:4"></textarea><button class="main" id="aiok" data-en="Import this">导入</button></li></ol>
   <div id="istat" role="status"></div>
-  <div class="row"><button id="istop" hidden data-en="Stop reading">停止识谱</button><button data-close data-en="Close">关闭</button></div>
+  <div class="row"><button data-close data-en="Close">关闭</button></div>
 </dialog>
 <dialog id="dedit">
   <h2 data-en="Check and edit">核对和修改</h2>
@@ -178,7 +184,7 @@ input[type=number]{width:64px;min-height:44px;border:0;border-radius:12px;paddin
     p.showModal=function(){this.setAttribute('open','')};p.close=function(){this.removeAttribute('open');this.dispatchEvent(new Event('close'))};
     if(!('open' in p))Object.defineProperty(p,'open',{configurable:true,get:function(){return this.hasAttribute('open')},set:function(v){v?this.setAttribute('open',''):this.removeAttribute('open')}});
   }
-  var shown=false;function bad(t){if(shown)return;shown=true;var m=document.getElementById('msg');if(m){var d=document.createElement('div');d.style.cssText='background:#c22b3d;color:#fff;padding:8px 16px';d.textContent=(document.documentElement.lang==='en'?'Something went wrong on this page: ':'网页出错了，请截图发给 Claude：')+t+' | '+navigator.userAgent;m.parentNode.parentNode.insertBefore(d,m.parentNode)}}
+  var shown=false;function bad(t){if(shown)return;shown=true;var m=document.getElementById('msg');if(m){var d=document.createElement('div');d.style.cssText='background:#c22b3d;color:#fff;padding:8px 16px';d.textContent=(document.documentElement.lang==='en'?'Something went wrong. Try reloading the page. Details: ':'网页出错了，请刷新试试。详情：')+t+' | '+navigator.userAgent;m.parentNode.parentNode.insertBefore(d,m.parentNode)}}
   addEventListener('error',function(e){if(e.message&&!/ResizeObserver/.test(e.message))bad(e.message+' ('+e.lineno+':'+e.colno+')')});
   addEventListener('unhandledrejection',function(e){var r=e.reason;if(r&&r.name!=='AbortError'&&r.name!=='NotAllowedError')bad(String(r&&r.message||r))});
 })();
@@ -1073,11 +1079,10 @@ function tick(){
 function frame(){tick();draw();if(song&&drag?.id!=='s'){const a=tA(),z=tB();$('seek').value=Math.round(Math.max(0,Math.min(1,(pos-a)/(z-a||1)))*1000)}requestAnimationFrame(frame)}
 setInterval(tick,30);
 
-/* ---------- photo and PDF reading ---------- */
-let ctl;
-const RULES=`You transcribe piano sheet music from images into a strict text format. Image 1 is a whole page. The other images, if any, are enlarged overlapping crops of that same page from top to bottom: use them to read detail, never transcribe a bar twice.
+/* ---------- scores from photos: the user's own AI chat writes them out with these instructions ---------- */
+const RULES=`You transcribe piano sheet music from images into a strict text format. The attached images or PDF pages are one piece, in order. Transcribe every bar of every page, each bar once.
 
-Output only lines in this format, no commentary and no code fence:
+Put your whole answer in one code block, with only lines in this format and no commentary:
 title: <title of the piece in its original language>
 tempo: <quarter-note BPM; estimate from the tempo word if no number>
 time: <beats>/<beat type>
@@ -1096,52 +1101,29 @@ Tokens are separated by spaces:
 - If the time signature changes, put a new line time: <beats>/<beat type> just before the first bar it applies to.
 - Do not expand repeats. Number the bars in order.
 If the image is not sheet music, output only: NOT_MUSIC`;
-const lib=u=>new Promise((r,j)=>{const s=document.createElement('script');s.src=u;s.onload=r;s.onerror=()=>j(Error(Z('PDF 组件加载失败，请把 PDF 截图后再导入','The PDF reader did not load. Import screenshots of the PDF instead')));document.head.append(s)});
-async function pdfPages(f){
-  if(!window.pdfjsLib){const b='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';await lib(b+'pdf.min.js');await lib(b+'pdf.worker.min.js')}
-  const d=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise,o=[];
-  for(let i=1;i<=Math.min(d.numPages,12);i++){const p=await d.getPage(i),v0=p.getViewport({scale:1}),v=p.getViewport({scale:1900/v0.width}),c=document.createElement('canvas');c.width=v.width;c.height=v.height;await p.render({canvasContext:c.getContext('2d'),viewport:v}).promise;o.push(c)}
-  if(d.numPages>12)o.cut=d.numPages;return o}
-async function imgPage(f){const b=await createImageBitmap(f,{imageOrientation:'from-image'}).catch(()=>{throw Error(Z('打不开图片 ','Cannot open the picture ')+f.name+Z('，请换成 JPG 或 PNG','. Use JPG or PNG'))}),k=Math.min(1,2600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c}
-const jpg=c=>new Promise(r=>c.toBlob(r,'image/jpeg',.9));
-async function crops(c,max){
-  const o=[await jpg(c)],n=Math.min(max-1,c.height>c.width*1.1?4:c.height>c.width*.5?2:0);if(n<2)return o;
-  const h=c.height/n*1.35;for(let i=0;i<n;i++){const y=Math.min(c.height-h,Math.max(0,c.height/n*(i+.5)-h/2)),k=document.createElement('canvas');k.width=c.width;k.height=h;k.getContext('2d').drawImage(c,0,-y);o.push(await jpg(k))}return o}
-const ERR={not_granted:Z('你没有允许页面使用 Claude，所以不能识谱。MusicXML 和 MIDI 仍然可以导入。','This page was not allowed to use Claude, so it cannot read photos. MusicXML and MIDI files still work.'),rate_limited:Z('Claude 用量到上限了，过一会儿再试。','You have reached your Claude limit. Try again later.'),image_rejected:Z('这张图片用不了，请换一张。','This picture cannot be used. Try another one.'),session_expired:Z('登录过期了，请重新登录 claude.ai。','Your login has expired. Sign in to claude.ai again.'),refused:Z('Claude 没有处理这张图片，请换一张试试。','Claude did not process this picture. Try another one.')};
-async function readPages(pages){
-  const sample=window.claude?.use?await claude.use('sample'):null,lim=sample&&await sample.limits().catch(()=>null);
-  if(!lim?.images)throw Error(Z('这里不能识别照片。请在 claude.ai 上打开这个页面，或者导入 MusicXML、MIDI 文件。','Photos cannot be read here. Import a MusicXML or MIDI file, or open this page on claude.ai.'));
-  ctl=new AbortController();$('istop').hidden=false;let head='',bars=[],note='';
-  try{for(let i=0;i<pages.length;i++){
-    const say2=n=>$('istat').textContent=Z(`正在识别第 ${i+1} 页，共 ${pages.length} 页。`,`Reading page ${i+1} of ${pages.length}. `)+(n?Z(`这一页已读出 ${n} 个小节。`,`Bars read on this page: ${n}.`):Z('Claude 正在看谱，请稍等。','Claude is looking at the score, please wait.'));say2(0);
-    const r=await sample(RULES+(i?`\n\nThis is page ${i+1} of the same piece. The piece so far has this header:\n${head}\nand its last bars were:\n${bars.slice(-2).join('\n')}\nRepeat the header and continue with this page's bars only.`:''),{images:await crops(pages[i],lim.images.maxCount),modelTier:'complex',signal:ctl.signal,onText:({text})=>say2((text.match(/^\d+\s*\|/gm)||[]).length)});
-    if(/NOT_MUSIC/.test(r.text)){note+=Z(`第 ${i+1} 页看起来不是乐谱，已跳过。\n`,`Page ${i+1} does not look like sheet music and was skipped.\n`);continue}
-    const ls=r.text.split('\n').map(l=>l.trim());const f0=ls.findIndex(l=>/^\d+\s*\|/.test(l)),ht=(f0<0?ls:ls.slice(0,f0)).filter(l=>/^(title|tempo|time)\s*:/i.test(l));if(!head)head=ht.join('\n');
-    else{const tm=ht.find(l=>/^time\s*:/i.test(l)),cur=[head,...bars].join('\n').match(/^time\s*:.*/gim)?.at(-1);if(tm&&cur&&tm.replace(/\s/g,'')!==cur.replace(/\s/g,''))bars.push(tm)}
-    if(f0>=0)bars.push(...ls.slice(f0).filter(l=>/^(\d+\s*\||time\s*:)/i.test(l)));if(r.truncated)note+=Z(`第 ${i+1} 页太长，后面可能没读完。\n`,`Page ${i+1} is too long, so its end may be missing.\n`)}
-  }catch(e){if(!bars.length)throw e;note+=Z('后面的页没有读完，先保存已经读出的部分。\n','The remaining pages were not read. What was read so far is kept.\n')}
-  finally{$('istop').hidden=true}
-  if(!bars.length)throw Error(Z('没有读出乐谱。请拍得正一点、亮一点，再试一次。','No music could be read. Take a straighter, brighter photo and try again.'));
-  let k=0;return{text:head+'\n'+bars.map(l=>/^\d/.test(l)?l.replace(/^\d+/,++k):l).join('\n'),note}}
+// keep the score lines of a pasted answer: one header, time changes, bars numbered from 1
+function fromPaste(x){let k=0;const head=new Map(),out=[];let time='';
+  for(const l0 of x.split(/\r?\n/)){const l=l0.replace(/^[\s>*`]+|[\s`]+$/g,''),h=/^(title|tempo|time)\s*[:：]\s*(.+)$/i.exec(l);
+    if(h){const n=h[1].toLowerCase();if(n==='time'){const v=h[2].replace(/\s/g,'');if(v!==time&&k)out.push('time: '+v);else if(!k)head.set(n,v);time=v}else if(!head.has(n))head.set(n,h[2])}
+    else if(/^\d+\s*\|\s*[RL]\b/.test(l))out.push(l.replace(/^\d+/,++k))}
+  return k?[...head].map(([n,v])=>n+': '+v).concat(out).join('\n'):''}
 function add(s){s.id='u'+Date.now();mine.push(s);if(!store.set('songs',mine))s.lost=true;openSong(s.id);return s}
 let busy=false;
 async function take(files){
   if(busy||!files.length)return;busy=true;$('pick').disabled=true;const st=$('istat');st.textContent=Z('正在读取文件。','Reading the file.');
   try{
-    const pics=[];let data,cut=0;
+    let data;
     for(const f of files){
       if(/\.(mid|midi)$/i.test(f.name))data=parseMIDI(await f.arrayBuffer());
       else if(/\.mxl$/i.test(f.name))data=parseXML(await unzipXML(await f.arrayBuffer()));
       else if(/\.(xml|musicxml)$/i.test(f.name))data=parseXML(await f.text());
       else if(/\.txt$/i.test(f.name)){const text=await f.text(),o=parseText(text);if(!o.notes.length)throw Error(Z('这个 txt 里没有找到音符','No notes found in this txt file'));
         const old=mine.find(s=>s.text&&titleOf(s)===o.title);if(old){old.text=text;st.textContent=store.set('songs',mine)?'':Z('浏览器存不下，关闭页面后需要重新导入。','The browser has no room to save this. You will have to import it again after closing the page.');openSong(old.id)}else{const s=add({text});st.textContent=s.lost?Z('浏览器存不下，关闭页面后需要重新导入。','The browser has no room to save this. You will have to import it again after closing the page.'):''}}
-      else if(/\.pdf$/i.test(f.name)){const p=await pdfPages(f);cut=p.cut||0;pics.push(...p)}
-      else if(f.type.startsWith('image/'))pics.push(await imgPage(f));
+      else if(/\.pdf$/i.test(f.name)||f.type.startsWith('image/'))throw Error(Z('照片和 PDF 不能直接导入。请按上面“只有照片或 PDF？”的三步来做。','Photos and PDFs cannot be imported directly. Follow the three steps above under “Only a photo or a PDF?”.'));
       else throw Error(Z('不支持这个文件：','This file type is not supported: ')+f.name);
       if(data){data.title||=f.name.replace(/\.[^.]+$/,'');const s=add({data});st.textContent=(s.lost?Z('浏览器存不下，关闭页面后需要重新导入。','The browser has no room to save this. You will have to import it again after closing the page.'):'');data=null}}
-    if(pics.length){const r=await readPages(pics);const s=add({text:r.text});$('dimp').close();shelf(false);openEdit((s.lost?Z('浏览器存不下，请把下面的文字复制保存，关闭页面后需要重新导入。\n','The browser has no room to save this. Copy the text below and keep it; you will have to import it again after closing the page.\n'):'')+r.note+(cut?Z(`PDF 有 ${cut} 页，只读了前 12 页。\n`,`The PDF has ${cut} pages; only the first 12 were read.\n`):''))}
-    else if(!st.textContent){$('dimp').close();shelf(false);say(Z('导入好了：','Imported: ')+song.title+Z('。','. ')+song.warn.join(Z('。','. ')))}
-  }catch(e){st.textContent=e?.code==='cancelled'?Z('已停止。','Stopped.'):ERR[e?.code]||(e instanceof Error?e.message:Z('识谱时出错了，请再试一次。','Something went wrong while reading the score. Try again.'))}
+    if(!st.textContent){$('dimp').close();shelf(false);say(Z('导入好了：','Imported: ')+song.title+Z('。','. ')+song.warn.join(Z('。','. ')))}
+  }catch(e){st.textContent=e.message}
   busy=false;$('pick').disabled=false;$('file').value=''}
 
 /* ---------- editor ---------- */
@@ -1168,7 +1150,12 @@ $('names').onchange=e=>{cfg.names=e.target.value;saveCfg();tell()};
 for(const k of['loop','metro'])$(k).onchange=e=>{cfg[k]=e.target.checked;saveCfg()};
 $('from').onchange=e=>{const v=+e.target.value|0;setRange(v,Math.max(v,to))};
 $('to').onchange=e=>{const v=Math.max(1,+e.target.value|0);setRange(Math.min(from,v),v)};
-$('pick').onclick=()=>$('file').click();$('file').onchange=e=>take([...e.target.files]);$('istop').onclick=()=>ctl?.abort();
+$('pick').onclick=()=>$('file').click();$('file').onchange=e=>take([...e.target.files]);
+$('aicopy').onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(RULES);ok=true}catch{ // an iPad on the home network has no clipboard access this way
+    const a=$('aitext'),v=a.value;a.value=RULES;a.focus();a.setSelectionRange(0,RULES.length);try{ok=document.execCommand('copy')}catch{}if(ok){a.value=v;a.blur()}}
+  $('istat').textContent=ok?Z('已复制，去 AI 那里粘贴吧。','Copied. Now paste it into the AI chat.'):Z('没能自动复制。说明已放在上面的框里，请全选后复制。','Could not copy by itself. The instructions are in the box above: select all and copy.')};
+$('aiok').onclick=()=>{const text=fromPaste($('aitext').value);if(!text||!parseText(text).notes.length){$('istat').textContent=Z('没有找到音符。请把 AI 的回答完整粘贴过来，每个小节一行，像“1 | R … | L …”。','No notes found. Paste the AI’s whole answer, one line per bar, like “1 | R … | L …”.');return}
+  const s=add({text});$('aitext').value='';$('dimp').close();shelf(false);openEdit(s.lost?Z('浏览器存不下，请把下面的文字复制保存，关闭页面后需要重新导入。\n','The browser has no room to save this. Copy the text below and keep it; you will have to import it again after closing the page.\n'):'')};
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close();
 $('again').onclick=()=>{$('dsum').close();reset();start()};
 addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files.length){if(!$('dimp').open)$('imp').click();take([...e.dataTransfer.files])}});

@@ -14,7 +14,7 @@
 - **Sums up every run**: accuracy, time, trouble spots and what to try next.
 - **Remembers the hard bars.** Every bar turns green or red, so you know what to practise next.
 - **Works on an iPad.** The piano connects to the computer, and the iPad follows over your home network.
-- **Bring your own music.** Import MusicXML, MXL or MIDI. Five demo songs are included.
+- **Bring your own music.** Import MusicXML, MXL or MIDI. Only have a photo or PDF? Copy the built-in instructions into an AI chat that reads images and paste its answer back. Five demo songs are included.
 - **Runs on your computer.** No account. In English and Chinese.
 
 ![Practice screen with the pedal guide](docs/practice.jpg)
