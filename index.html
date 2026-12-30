@@ -140,7 +140,7 @@ dialog h3{margin:22px 0 4px;font:700 20px var(--serif)}dialog ol{margin:10px 0 0
   <div class="opt"><label for="hold" data-en="Hold long notes">长音要按住</label><select id="hold"><option value="loose" data-en="Relaxed: long notes only">宽松，只查长音</option><option value="strict" data-en="Strict: every note">严格，全部要按够</option><option value="off" data-en="Off">不检查</option></select></div>
   <div class="opt"><label for="names" data-en="Note names">音名</label><select id="names"><option value="abc">C D E</option><option value="do">do re mi</option><option value="num">1 2 3</option><option value="none" data-en="None">不显示</option></select></div>
   <div class="opt"><label for="ped" data-en="Show pedal">显示踏板</label><input type="checkbox" id="ped"></div>
-  <div class="opt"><label for="touch" data-en="Show how hard you play">显示按键轻重</label><input type="checkbox" id="touch"></div>
+  <div class="opt"><label for="touch" data-en="Show how hard to play (beta)">显示按键轻重（测试版）</label><input type="checkbox" id="touch"></div>
   <div class="opt"><label for="metro" data-en="Metronome">节拍器</label><input type="checkbox" id="metro"></div>
   <div class="opt" id="poutl" hidden><label for="pout" data-en="Play demos on the piano, not the recording">示范从琴出声（不用视频原声）</label><input type="checkbox" id="pout"></div>
   <div class="row"><button id="imp" data-en="Import score">导入谱子</button><button id="edit" data-en="Edit score">改谱</button><button id="mic" aria-pressed="false" data-en="Turn on microphone">打开麦克风</button></div>
@@ -282,74 +282,74 @@ $('lang').value=lang;$('lang').onchange=e=>{store.set('lang',e.target.value);loc
 const DEMOS=[`title: 小星星（示例）
 tempo: 90
 time: 4/4
-1 | R C4/1 C4/1 G4/4 G4/4 | L C3/5:2 E3/3:2
+1 | R C4/1 C4/1 G4/4 G4/4 | L C3/5:2 E3/3:2 | M 中等偏响（mf）
 2 | R A4/5 A4/5 G4/4:2 | L F3/2:2 E3/3:2
 3 | R F4/4 F4/4 E4/3 E4/3 | L D3/4:2 C3/5:2
-4 | R D4/2 D4/2 C4/1:2 | L G3/1:2 C3/5:2
-5 | R G4/5 G4/5 F4/4 F4/4 | L E3/3:2 D3/4:2
+4 | R D4/2 D4/2 C4/1:2 | L G3/1:2 C3/5:2 | M 渐弱
+5 | R G4/5 G4/5 F4/4 F4/4 | L E3/3:2 D3/4:2 | M 中等偏轻（mp）
 6 | R E4/3 E4/3 D4/2:2 | L C3/5:2 G3/1:2
-7 | R G4/5 G4/5 F4/4 F4/4 | L E3/3:2 D3/4:2
-8 | R E4/3 E4/3 D4/2:2 | L C3/5:2 G3/1:2
-9 | R C4/1 C4/1 G4/4 G4/4 | L C3/5:2 E3/3:2
+7 | R G4/5 G4/5 F4/4 F4/4 | L E3/3:2 D3/4:2 | M 轻（p）
+8 | R E4/3 E4/3 D4/2:2 | L C3/5:2 G3/1:2 | M 渐强
+9 | R C4/1 C4/1 G4/4 G4/4 | L C3/5:2 E3/3:2 | M 中等偏响（mf）
 10 | R A4/5 A4/5 G4/4:2 | L F3/2:2 E3/3:2
-11 | R F4/4 F4/4 E4/3 E4/3 | L D3/4:2 C3/5:2
+11 | R F4/4 F4/4 E4/3 E4/3 | L D3/4:2 C3/5:2 | M 渐弱
 12 | R D4/2 D4/2 C4/1:2 | L G3/1:2 C3/5:2`,
 `title: 欢乐颂（示例）
 tempo: 100
 time: 4/4
-1 | R E4/3 E4/3 F4/4 G4/5 | L C3/5:4
+1 | R E4/3 E4/3 F4/4 G4/5 | L C3/5:4 | M 中等偏轻（mp）
 2 | R G4/5 F4/4 E4/3 D4/2 | L G3/1:4
-3 | R C4/1 C4/1 D4/2 E4/3 | L C3/5:4
+3 | R C4/1 C4/1 D4/2 E4/3 | L C3/5:4 | M 渐强
 4 | R E4/3:1.5 D4/2:0.5 D4/2:2 | L G3/1:4
-5 | R E4/3 E4/3 F4/4 G4/5 | L C3/5:4
+5 | R E4/3 E4/3 F4/4 G4/5 | L C3/5:4 | M 响（f）
 6 | R G4/5 F4/4 E4/3 D4/2 | L G3/1:4
-7 | R C4/1 C4/1 D4/2 E4/3 | L C3/5:4
+7 | R C4/1 C4/1 D4/2 E4/3 | L C3/5:4 | M 渐弱
 8 | R D4/2:1.5 C4/1:0.5 C4/1:2 | L G3/1:2 C3/5:2`,
 `title: 致爱丽丝开头（示例）
 tempo: 66
 time: 3/8
-1 | R E5/5:0.25 D#5/4:0.25 | L r:0.5
+1 | R E5/5:0.25 D#5/4:0.25 | L r:0.5 | M 很轻（pp）
 2 | R E5/5:0.25 D#5/4:0.25 E5/5:0.25 B4/2:0.25 D5/4:0.25 C5/3:0.25 | L r:1.5
 3 | R A4/1:0.5 r:0.25 C4/1:0.25 E4/2:0.25 A4/5:0.25 | L A2/5:0.25 E3/2:0.25 A3/1:0.25 r:0.75
-4 | R B4/5:0.5 r:0.25 E4/1:0.25 G#4/3:0.25 B4/5:0.25 | L E2/5:0.25 E3/2:0.25 G#3/1:0.25 r:0.75
-5 | R C5/5:0.5 r:0.25 E4/1:0.25 E5/5:0.25 D#5/4:0.25 | L A2/5:0.25 E3/2:0.25 A3/1:0.25 r:0.75
+4 | R B4/5:0.5 r:0.25 E4/1:0.25 G#4/3:0.25 B4/5:0.25 | L E2/5:0.25 E3/2:0.25 G#3/1:0.25 r:0.75 | M 渐强
+5 | R C5/5:0.5 r:0.25 E4/1:0.25 E5/5:0.25 D#5/4:0.25 | L A2/5:0.25 E3/2:0.25 A3/1:0.25 r:0.75 | M 轻（p）
 6 | R E5/5:0.25 D#5/4:0.25 E5/5:0.25 B4/2:0.25 D5/4:0.25 C5/3:0.25 | L r:1.5
 7 | R A4/1:0.5 r:0.25 C4/1:0.25 E4/2:0.25 A4/5:0.25 | L A2/5:0.25 E3/2:0.25 A3/1:0.25 r:0.75
-8 | R B4/5:0.5 r:0.25 E4/1:0.25 C5/3:0.25 B4/2:0.25 | L E2/5:0.25 E3/2:0.25 G#3/1:0.25 r:0.75
+8 | R B4/5:0.5 r:0.25 E4/1:0.25 C5/3:0.25 B4/2:0.25 | L E2/5:0.25 E3/2:0.25 G#3/1:0.25 r:0.75 | M 渐弱
 9 | R A4/1:1.5 | L A2/5:0.25 E3/2:0.25 A3/1:0.25 r:0.75`,
 `title: 卡农简化版（示例）
 tempo: 76
 parts: 1-4 5-8 9-13
 time: 4/4
-1 | R F#5/5:2 E5/4:2 | L D3/1:2 A2/3:2 | P 0-2 2-4
+1 | R F#5/5:2 E5/4:2 | L D3/1:2 A2/3:2 | P 0-2 2-4 | M 轻（p）
 2 | R D5/3:2 C#5/2:2 | L B2/2:2 F#2/5:2 | P 0-2 2-4
 3 | R B4/1:2 A4/2:2 | L G2/4:2 D2/5:2 | P 0-2 2-4
-4 | R B4/1:2 C#5/2:2 | L G2/3:2 A2/2:2 | P 0-2 2-4
-5 | R D5/5:2 C#5/4:2 | L D3/1:2 A2/3:2 | P 0-2 2-4
+4 | R B4/1:2 C#5/2:2 | L G2/3:2 A2/2:2 | P 0-2 2-4 | M 渐强
+5 | R D5/5:2 C#5/4:2 | L D3/1:2 A2/3:2 | P 0-2 2-4 | M 中等偏轻（mp）
 6 | R B4/3:2 A4/2:2 | L B2/2:2 F#2/5:2 | P 0-2 2-4
 7 | R G4/1:2 F#4/3:2 | L G2/4:2 D2/5:2 | P 0-2 2-4
-8 | R G4/4:2 E4/2:2 | L G2/3:2 A2/2:2 | P 0-2 2-4
-9 | R D4/1 F#4/3 A4/5 G4/4 | L D3/1:2 A2/3:2 | P 0-2 2-4
+8 | R G4/4:2 E4/2:2 | L G2/3:2 A2/2:2 | P 0-2 2-4 | M 渐强
+9 | R D4/1 F#4/3 A4/5 G4/4 | L D3/1:2 A2/3:2 | P 0-2 2-4 | M 中等偏响（mf）
 10 | R F#4/3 D4/1 F#4/3 E4/2 | L B2/2:2 F#2/5:2 | P 0-2 2-4
 11 | R D4/1 B3/2 D4/1 A4/4 | L G2/4:2 D2/5:2 | P 0-2 2-4
-12 | R G4/3 B4/5 A4/4 G4/3 | L G2/3:2 A2/2:2 | P 0-2 2-4
-13 | R [D4/1 F#4/3 A4/5]:4 | L D2/5:4 | P 0-4`,
+12 | R G4/3 B4/5 A4/4 G4/3 | L G2/3:2 A2/2:2 | P 0-2 2-4 | M 渐弱
+13 | R [D4/1 F#4/3 A4/5]:4 | L D2/5:4 | P 0-4 | M 轻（p）`,
 `title: 巴赫 C 大调前奏曲开头（示例）
 tempo: 66
 parts: 1-4 5-8 9-11
 time: 4/4
-1 | R r:0.5 G4/1:0.25 C5/2:0.25 E5/4:0.25 G4/1:0.25 C5/2:0.25 E5/4:0.25 r:0.5 G4/1:0.25 C5/2:0.25 E5/4:0.25 G4/1:0.25 C5/2:0.25 E5/4:0.25 | L C4/5:2 C4/5:2 & r:0.25 E4/3:1.75 r:0.25 E4/3:1.75 | P 0-4
+1 | R r:0.5 G4/1:0.25 C5/2:0.25 E5/4:0.25 G4/1:0.25 C5/2:0.25 E5/4:0.25 r:0.5 G4/1:0.25 C5/2:0.25 E5/4:0.25 G4/1:0.25 C5/2:0.25 E5/4:0.25 | L C4/5:2 C4/5:2 & r:0.25 E4/3:1.75 r:0.25 E4/3:1.75 | P 0-4 | M 轻（p）
 2 | R r:0.5 A4/1:0.25 D5/2:0.25 F5/4:0.25 A4/1:0.25 D5/2:0.25 F5/4:0.25 r:0.5 A4/1:0.25 D5/2:0.25 F5/4:0.25 A4/1:0.25 D5/2:0.25 F5/4:0.25 | L C4/5:2 C4/5:2 & r:0.25 D4/4:1.75 r:0.25 D4/4:1.75 | P 0-4
 3 | R r:0.5 G4/1:0.25 D5/4:0.25 F5/5:0.25 G4/1:0.25 D5/4:0.25 F5/5:0.25 r:0.5 G4/1:0.25 D5/4:0.25 F5/5:0.25 G4/1:0.25 D5/4:0.25 F5/5:0.25 | L B3/5:2 B3/5:2 & r:0.25 D4/3:1.75 r:0.25 D4/3:1.75 | P 0-4
-4 | R r:0.5 G4/1:0.25 C5/2:0.25 E5/4:0.25 G4/1:0.25 C5/2:0.25 E5/4:0.25 r:0.5 G4/1:0.25 C5/2:0.25 E5/4:0.25 G4/1:0.25 C5/2:0.25 E5/4:0.25 | L C4/5:2 C4/5:2 & r:0.25 E4/3:1.75 r:0.25 E4/3:1.75 | P 0-4
-5 | R r:0.5 A4/1:0.25 E5/3:0.25 A5/5:0.25 A4/1:0.25 E5/3:0.25 A5/5:0.25 r:0.5 A4/1:0.25 E5/3:0.25 A5/5:0.25 A4/1:0.25 E5/3:0.25 A5/5:0.25 | L C4/5:2 C4/5:2 & r:0.25 E4/3:1.75 r:0.25 E4/3:1.75 | P 0-4
+4 | R r:0.5 G4/1:0.25 C5/2:0.25 E5/4:0.25 G4/1:0.25 C5/2:0.25 E5/4:0.25 r:0.5 G4/1:0.25 C5/2:0.25 E5/4:0.25 G4/1:0.25 C5/2:0.25 E5/4:0.25 | L C4/5:2 C4/5:2 & r:0.25 E4/3:1.75 r:0.25 E4/3:1.75 | P 0-4 | M 渐强
+5 | R r:0.5 A4/1:0.25 E5/3:0.25 A5/5:0.25 A4/1:0.25 E5/3:0.25 A5/5:0.25 r:0.5 A4/1:0.25 E5/3:0.25 A5/5:0.25 A4/1:0.25 E5/3:0.25 A5/5:0.25 | L C4/5:2 C4/5:2 & r:0.25 E4/3:1.75 r:0.25 E4/3:1.75 | P 0-4 | M 中等偏轻（mp）
 6 | R r:0.5 F#4/1:0.25 A4/2:0.25 D5/5:0.25 F#4/1:0.25 A4/2:0.25 D5/5:0.25 r:0.5 F#4/1:0.25 A4/2:0.25 D5/5:0.25 F#4/1:0.25 A4/2:0.25 D5/5:0.25 | L C4/5:2 C4/5:2 & r:0.25 D4/4:1.75 r:0.25 D4/4:1.75 | P 0-4
-7 | R r:0.5 G4/1:0.25 D5/3:0.25 G5/5:0.25 G4/1:0.25 D5/3:0.25 G5/5:0.25 r:0.5 G4/1:0.25 D5/3:0.25 G5/5:0.25 G4/1:0.25 D5/3:0.25 G5/5:0.25 | L B3/5:2 B3/5:2 & r:0.25 D4/3:1.75 r:0.25 D4/3:1.75 | P 0-4
-8 | R r:0.5 E4/1:0.25 G4/2:0.25 C5/5:0.25 E4/1:0.25 G4/2:0.25 C5/5:0.25 r:0.5 E4/1:0.25 G4/2:0.25 C5/5:0.25 E4/1:0.25 G4/2:0.25 C5/5:0.25 | L B3/5:2 B3/5:2 & r:0.25 C4/4:1.75 r:0.25 C4/4:1.75 | P 0-4
+7 | R r:0.5 G4/1:0.25 D5/3:0.25 G5/5:0.25 G4/1:0.25 D5/3:0.25 G5/5:0.25 r:0.5 G4/1:0.25 D5/3:0.25 G5/5:0.25 G4/1:0.25 D5/3:0.25 G5/5:0.25 | L B3/5:2 B3/5:2 & r:0.25 D4/3:1.75 r:0.25 D4/3:1.75 | P 0-4 | M 渐弱
+8 | R r:0.5 E4/1:0.25 G4/2:0.25 C5/5:0.25 E4/1:0.25 G4/2:0.25 C5/5:0.25 r:0.5 E4/1:0.25 G4/2:0.25 C5/5:0.25 E4/1:0.25 G4/2:0.25 C5/5:0.25 | L B3/5:2 B3/5:2 & r:0.25 C4/4:1.75 r:0.25 C4/4:1.75 | P 0-4 | M 轻（p）
 9 | R r:0.5 E4/1:0.25 G4/2:0.25 C5/5:0.25 E4/1:0.25 G4/2:0.25 C5/5:0.25 r:0.5 E4/1:0.25 G4/2:0.25 C5/5:0.25 E4/1:0.25 G4/2:0.25 C5/5:0.25 | L A3/5:2 A3/5:2 & r:0.25 C4/3:1.75 r:0.25 C4/3:1.75 | P 0-4
-10 | R r:0.5 D4/1:0.25 F#4/2:0.25 C5/5:0.25 D4/1:0.25 F#4/2:0.25 C5/5:0.25 r:0.5 D4/1:0.25 F#4/2:0.25 C5/5:0.25 D4/1:0.25 F#4/2:0.25 C5/5:0.25 | L D3/5:2 D3/5:2 & r:0.25 A3/2:1.75 r:0.25 A3/2:1.75 | P 0-4
-11 | R r:0.5 D4/1:0.25 G4/2:0.25 B4/4:0.25 D4/1:0.25 G4/2:0.25 B4/4:0.25 r:0.5 D4/1:0.25 G4/2:0.25 B4/4:0.25 D4/1:0.25 G4/2:0.25 B4/4:0.25 | L G3/5:2 G3/5:2 & r:0.25 B3/3:1.75 r:0.25 B3/3:1.75 | P 0-4`];
-if(EN)['Twinkle, Twinkle, Little Star (demo)','Ode to Joy (demo)','Für Elise, opening (demo)','Canon in D, simplified (demo)','Bach, Prelude in C, opening (demo)'].forEach((t,i)=>DEMOS[i]=DEMOS[i].replace(/^title: .*/,'title: '+t));
+10 | R r:0.5 D4/1:0.25 F#4/2:0.25 C5/5:0.25 D4/1:0.25 F#4/2:0.25 C5/5:0.25 r:0.5 D4/1:0.25 F#4/2:0.25 C5/5:0.25 D4/1:0.25 F#4/2:0.25 C5/5:0.25 | L D3/5:2 D3/5:2 & r:0.25 A3/2:1.75 r:0.25 A3/2:1.75 | P 0-4 | M 渐强
+11 | R r:0.5 D4/1:0.25 G4/2:0.25 B4/4:0.25 D4/1:0.25 G4/2:0.25 B4/4:0.25 r:0.5 D4/1:0.25 G4/2:0.25 B4/4:0.25 D4/1:0.25 G4/2:0.25 B4/4:0.25 | L G3/5:2 G3/5:2 & r:0.25 B3/3:1.75 r:0.25 B3/3:1.75 | P 0-4 | M 中等偏轻（mp）`];
+if(EN)['Twinkle, Twinkle, Little Star (demo)','Ode to Joy (demo)','Für Elise, opening (demo)','Canon in D, simplified (demo)','Bach, Prelude in C, opening (demo)'].forEach((t,i)=>DEMOS[i]=DEMOS[i].replace(/^title: .*/,'title: '+t).replace(/\| M (.+)/g,(_,m)=>'| M '+({渐强:'getting louder',渐弱:'getting softer'}[m]||{pp:'very soft',p:'soft',mp:'medium soft',mf:'medium loud',f:'loud'}[/[a-z]+/.exec(m)[0]]+' ('+/[a-z]+/.exec(m)[0]+')')));
 const PC={C:0,D:2,E:4,F:5,G:7,A:9,B:11},LET='CDEFGAB';
 const spell=(m,flat)=>{const o=Math.floor(m/12)-1,p=m%12,b=[1,3,6,8,10].includes(p),n=b&&!flat?m-1:b?m+1:m;return{s:(Math.floor(n/12)-1)*7+[0,0,1,1,2,3,3,4,4,5,5,6][n%12],a:b?(flat?-1:1):0}};
 function pitch(s){const q=/^([A-Ga-g])(##|bb|x|#|b|♯|♭)?(-?\d)(?:\/([1-5]))?$/.exec(s);if(!q)return null;
@@ -470,7 +470,7 @@ function parseMIDI(buf){
 
 /* ---------- state ---------- */
 let mine=store.get('songs',[]);            // {id,text} or {id,data}
-const cfg=Object.assign({song:'d0',mode:'wait',hand:'R',speed:60,loop:false,metro:false,ped:false,names:'abc',hold:'loose',pout:true,touch:true},store.get('cfg',{}));
+const cfg=Object.assign({song:'d0',mode:'wait',hand:'R',speed:60,loop:false,metro:false,ped:false,names:'abc',hold:'loose',pout:true,force:false},store.get('cfg',{}));
 if(!cfg.alt){cfg.alt={hand:'B',speed:100};if(cfg.mode==='demo')swapDemo()}
 function swapDemo(){const a=cfg.alt;[cfg.hand,a.hand]=[a.hand,cfg.hand];[cfg.speed,a.speed]=[a.speed,cfg.speed]}
 let song,steps=[],idx=0,pos=0,on=false,from=1,to=1,lo=24,hi=107,stats=[],stepAt=0,flash=new Map(),A=null,out,lastBeat=-1,armed=null,armKey='',peds=[],guessed=false,pedDown=false,pedSeen=false,pedLog=[],midiOn=false;
@@ -551,7 +551,7 @@ function release(m){down.delete(m);if(!on||cfg.mode==='demo'||pedDown)return;
 // a key of the connected piano went down; putting a lost key back is not a wrong note
 // vel: how hard the key now going down was struck (1-127; 0 = unknown, as on the screen or by microphone); touch: the latest ones
 let vel=0,touch=[];const loud=v=>v?Math.max(.12,Math.min(1,(v-15)/90)):.6;
-const stroke=new Map();
+const stroke=new Map(),gauge=v=>Math.max(.1,Math.min(1,(v-26)/76));
 function felt(h,n){if(vel){stroke.set(n?n.m:-1,{v:vel,t:performance.now(),want:n&&song.loud?.marked?strength(n):0});touch.push({v:vel,h,t:performance.now()});if(touch.length>30)touch.shift()}}
 // average strength of each hand in what has just been played; null when there is too little to compare
 function balance(){const f=h=>{const q=steps.flat().filter(n=>n.h===h&&n.v&&(n.r===1||n.r===2)).map(n=>n.v);return q.length<6?0:q.reduce((a,x)=>a+x,0)/q.length},R=f('R'),L=f('L');return cfg.hand==='B'&&R&&L?{R,L}:null}
@@ -578,7 +578,7 @@ function reset(keep){
 function ui(){
   for(const k of['mode','hand'])for(const b of $(k).children)b.setAttribute('aria-pressed',b.dataset.v===cfg[k]);
   $('speed').value=cfg.speed;$('spv').textContent=cfg.speed+'%';$('from').value=from;$('to').value=to;$('from').max=$('to').max=song.bars.length;
-  $('loop').checked=cfg.loop;$('metro').checked=cfg.metro;$('ped').checked=cfg.ped;$('touch').checked=cfg.touch;$('names').value=cfg.names;$('hold').value=cfg.hold;$('pout').checked=cfg.pout;$('play').textContent=on||want?Z('暂停','Pause'):Z('开始','Start');document.body.classList.toggle('play',on||want||again)}
+  $('loop').checked=cfg.loop;$('metro').checked=cfg.metro;$('ped').checked=cfg.ped;$('touch').checked=cfg.force;$('names').value=cfg.names;$('hold').value=cfg.hold;$('pout').checked=cfg.pout;$('play').textContent=on||want?Z('暂停','Pause'):Z('开始','Start');document.body.classList.toggle('play',on||want||again)}
 const nm=(m,f)=>{const flat=f<0,s=spell(m,flat),i=((s.s%7)+7)%7,ac=s.a>0?'♯':s.a<0?'♭':'';
   return cfg.names==='do'?['do','re','mi','fa','sol','la','si'][i]+ac:cfg.names==='num'?(i+1)+ac:LET[i]+ac};
 const full=n=>{const z=cfg.names==='none'?'abc':cfg.names,o=cfg.names;cfg.names=z;const r=nm(n.m,n.a)+(z==='abc'?Math.floor(n.m/12)-1:'');cfg.names=o;return r};
@@ -633,7 +633,15 @@ function loudness(o){const lv=x=>LEVEL[/(?:^|[^A-Za-z])(pp|mp|mf|ff|p|f)(?![A-Za
 // in words, how loud it should be at t: the name, 1 to 6 for very soft to very loud, and whether it is growing (1) or fading (-1)
 function wanted(t){const f=song.loud||=loudness(song);if(!f.marked)return null;const v=f(t),d=f(t+.2)-v,k=Object.keys(LEVEL),i=k.reduce((a,x,j)=>Math.abs(LEVEL[x]-v)<Math.abs(LEVEL[k[a]]-v)?j:a,0),up=d>.05?1:d<-.05?-1:0;
   return{i:i+1,up,s:up>0?Z('渐渐变响','getting louder'):up<0?Z('渐渐变轻','getting softer'):[Z('很轻','very soft'),Z('轻','soft'),Z('中等偏轻','medium soft'),Z('中等偏响','medium loud'),Z('响','loud'),Z('很响','very loud')][i]+Z('（',' (')+k[i]+Z('）',')')}}
-const strength=n=>(song.loud||=loudness(song))(n.t)*(n.h==='R'?1:.75);
+// every note its own strength: the marked loudness, shaped the way a phrase is usually played. A suggestion, not something the score says.
+function shape(o){const by={R:o.notes.filter(n=>n.h==='R'),L:o.notes.filter(n=>n.h==='L')},m=new Map(),u=4/o.type,L=o.beats*u;
+  for(const h of'RL')for(const n of by[h]){const p=n.t-o.bars[n.b],near=by[h].filter(x=>Math.abs(x.t-n.t)<=L),avg=near.reduce((a,x)=>a+x.m,0)/near.length,on=x=>Math.abs(x/u-Math.round(x/u))<.02;
+    let v=p<.02?9:o.beats===4&&Math.abs(p-L/2)<.02?3:on(p)?-2:-7;         // first beat, middle of the bar, other beats, between beats
+    v+=Math.max(-6,Math.min(7,(n.m-avg)*(h==='R'?.9:.3)));                 // the line rises, the sound grows
+    if(h==='R'&&by.R.some(x=>x!==n&&Math.abs(x.t-n.t)<.01&&x.m>n.m))v-=8;  // in a chord the top note carries the tune
+    if(n.t+n.d>=o.end-.02)v-=8;m.set(n,v)}                                  // the last notes die away
+  return m}
+const strength=n=>{const f=song.loud||=loudness(song),k=n.h==='R'?1:.75;return f.marked?Math.max(24,Math.min(120,(f(n.t)+((song.shape||=shape(song)).get(n)||0))*k)):80*k};
 function pump(){
   if(!(on&&!drag&&viaPiano())){hush();return}
   const now=performance.now(),ev=[],end=tB();
@@ -753,10 +761,10 @@ function finish(){
   const slips=stats.reduce((a,s)=>a+s.slip,0);
   if(cfg.loop){const m=cfg.mode,s=song,all=steps.flat().filter(n=>n.r!==3);
     if(m!=='demo'){laps.push(m==='wait'?stats.reduce((a,x)=>a+x.bad,0):Math.round(all.filter(n=>n.r===1).length/(all.length||1)*100));lapTime+=spent;lapTouch=balance()||lapTouch;stats.forEach((x,i)=>{const v=m==='wait'?x.bad:all.filter(n=>n.b===i&&n.r!==1).length;if(v)lapBad[i]=(lapBad[i]||0)+v})}
-    if(m==='wait'){const w=stats.reduce((a,x)=>a+x.bad,0);lap=w?Z('上一遍错 '+w+' 次','last time: '+w+(w>1?' mistakes':' mistake')):Z('上一遍没有弹错','last time: no mistakes');{const u=balance();if(u&&u.L>u.R+3)lap+=Z('，左手偏重',', left hand heavy')}reset(true);start();return}
+    if(m==='wait'){const w=stats.reduce((a,x)=>a+x.bad,0);lap=w?Z('上一遍错 '+w+' 次','last time: '+w+(w>1?' mistakes':' mistake')):Z('上一遍没有弹错','last time: no mistakes');{const u=cfg.force&&balance();if(u&&u.L>u.R+3)lap+=Z('，左手偏重',', left hand heavy')}reset(true);start();return}
     if(m==='tempo'){const p=Math.round(all.filter(n=>n.r===1).length/(all.length||1)*100);lap=Z('上一遍 ','last time: ')+p+'%';clean=p>=95?clean+1:0;
       if(clean>=2&&cfg.speed<100){clean=0;cfg.speed=Math.min(100,cfg.speed+5);saveCfg();lap+=Z('，连着两遍都稳，速度加到 ',', steady twice in a row, speed raised to ')+cfg.speed+'%'}}
-    {const u=balance();if(u&&u.L>u.R+3)lap+=Z('，左手偏重',', left hand heavy')}
+    {const u=cfg.force&&balance();if(u&&u.L>u.R+3)lap+=Z('，左手偏重',', left hand heavy')}
     again=true;reset(true);const st=stats;setTimeout(()=>{again=false;if(!on&&stats===st&&cfg.mode===m&&song===s&&!home&&!document.querySelector('dialog[open]'))start();else ui()},700);return}
   remember();fillSec();
   on=false;ui();tell();if(cfg.mode==='demo'){reset();return}
@@ -777,7 +785,7 @@ const clockOf=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
 function conclude(bars,red,facts,u,well){
   $('sumf').replaceChildren(...facts.filter(f=>f[1]).map(f=>el('span','',f[0],el('b','',f[1]))));
   $('sumb').replaceChildren(...Array.from({length:to-from+1},(_,i)=>el('i',red.includes(from-1+i)?'h1':'k1')));
-  $('sumv').hidden=!u;if(u){const q=$('sumv').querySelectorAll('i');q[0].style.width=u.L/127*100+'%';q[1].style.width=u.R/127*100+'%';const d=u.R-u.L;
+  if(!cfg.force)u=null;$('sumv').hidden=!u;if(u){const q=$('sumv').querySelectorAll('i');q[0].style.width=u.L/127*100+'%';q[1].style.width=u.R/127*100+'%';const d=u.R-u.L;
     $('sumvt').textContent=d<-3?Z('左手比右手重。一般右手是旋律，左手轻一点，旋律会更清楚。','The left hand is heavier. The tune is usually in the right hand, so a lighter left hand lets it come through.'):d<6?Z('两只手差不多重。右手再突出一点，旋律会更清楚。','Both hands are about equally strong. Bring out the right hand a little more to make the tune clearer.'):Z('右手比左手突出，旋律很清楚。','The right hand stands out, so the tune comes through clearly.')}
   // the next step, once this went well
   const sec=(song.parts||[]).find(p=>p[0]===to+1),go=!well?null:cfg.mode==='wait'?[Z('换成跟节奏弹','Now keep time'),()=>{cfg.mode='tempo'}]:cfg.speed<100?[Z('速度加到 ','Raise the speed to ')+Math.min(100,cfg.speed+10)+'%',()=>{cfg.speed=Math.min(100,cfg.speed+10)}]:cfg.hand!=='B'?[Z('双手一起弹','Play with both hands'),()=>{cfg.hand='B';cfg.mode='wait'}]:sec?[Z('练下一段','Next section'),()=>{cfg.mode='wait';setRange(sec[0],sec[1])}]:null;
@@ -1022,17 +1030,17 @@ function draw(){
   // light rising from the keys that are due or have just been struck
   const lh=Math.min(laneH,190),beam=(k,c,a)=>{g.globalAlpha=a;g.fillStyle=gr(ky-lh,ky,c+'00',c+'b3');const bw=Math.min(k.w,58);g.fillRect(k.x+(k.w-bw)/2,ky-lh,bw,lh);g.globalAlpha=1};
   for(const[m,n]of nextSet){const k=by.get(m);if(k)beam(k,C[n.h],cfg.mode==='wait'&&!calm?.65+.25*Math.sin(now/260):.8)}
-  for(const[m,f]of flash){const k=by.get(m),q=f.b?1-(now-f.b)/260:(f.t-now)/(f.c===C.ok?260:500);if(k&&q>0)beam(k,f.c,Math.min(1,q)*(cfg.touch?.35+.65*loud(f.v):1))}
+  for(const[m,f]of flash){const k=by.get(m),q=f.b?1-(now-f.b)/260:(f.t-now)/(f.c===C.ok?260:500);if(k&&q>0)beam(k,f.c,Math.min(1,q)*(cfg.force?.35+.65*loud(f.v):1))}
   for(const n of song.notes){const k=by.get(n.m),y=ky-(n.t-pos)*ppb,h=Math.max(10,n.d*ppb-3);if(!k||y-h>ky||y<sh)continue;
     const nw=Math.min(k.w-3,46),nx=k.x+(k.w-nw)/2,a=active(n)&&n.t>=tA()-.001&&n.t<tB()-.001;if(n.r===1&&y>=ky-1&&!(n.k&&n.need&&n.need>=pos-.01))continue;
-    g.globalAlpha=a?1:.25;g.fillStyle=n.r===2?C.bad:n.r===1?C.ok:C[n.h];rr(nx,y-h,nw,h,16);g.fill();if(h>14&&k.w>9){g.save();rr(nx,y-h,nw,h,16);g.clip();g.fillStyle='#00000021';g.fillRect(nx+nw*.8,y-h,nw*.2,h);g.fillStyle='#ffffff4d';g.fillRect(nx,y-h,nw*.16,h);g.restore();rr(nx,y-h,nw,h,16)}if(a&&on&&cfg.mode==='wait'&&steps[idx]?.includes(n)&&!n.r){g.lineWidth=3;g.strokeStyle='#fff';g.stroke()}
-    if(a){g.textAlign='center';const fs=Math.min(17,k.w*.52),cx=k.x+k.w/2,l=cfg.names==='none'||fs<=8?'':nm(n.m,n.a);let by=y-5;
+    g.globalAlpha=!a?.25:cfg.force&&song.loud?.marked&&!n.r?.45+.55*gauge(strength(n)):1;g.fillStyle=n.r===2?C.bad:n.r===1?C.ok:C[n.h];rr(nx,y-h,nw,h,16);g.fill();if(h>14&&k.w>9){g.save();rr(nx,y-h,nw,h,16);g.clip();g.fillStyle='#00000021';g.fillRect(nx+nw*.8,y-h,nw*.2,h);g.fillStyle='#ffffff4d';g.fillRect(nx,y-h,nw*.16,h);g.restore();rr(nx,y-h,nw,h,16)}if(a&&on&&cfg.mode==='wait'&&steps[idx]?.includes(n)&&!n.r){g.lineWidth=3;g.strokeStyle='#fff';g.stroke()}
+    if(a){g.globalAlpha=1;g.textAlign='center';const fs=Math.min(17,k.w*.52),cx=k.x+k.w/2,l=cfg.names==='none'||fs<=8?'':nm(n.m,n.a);let by=y-5;
       if(n.f){const q=Math.max(7,Math.min(12,k.w*.42,(h-3)/2));g.fillStyle='#fff';g.beginPath();g.arc(cx,y-q-1,q,0,7);g.fill();g.lineWidth=1.5;g.strokeStyle=C[n.h];g.stroke();
         g.fillStyle='#2b0a10';g.font=`700 ${q*1.6}px sans-serif`;g.textBaseline='middle';g.fillText(n.f,cx,y-q-.3);g.textBaseline='alphabetic';by=y-q*2-5}
       if(l&&y-h+fs<by+1){g.fillStyle='#2b0a10';g.font=`700 ${fs}px "Noto Sans SC",sans-serif`;g.fillText(l,cx,by)}}
     g.globalAlpha=1}
   // a small burst where a right key was struck
-  if(!calm)for(const[m,f]of flash){const k=by.get(m),q=f.b?(now-f.b)/260:1-(f.t-now)/260;if(!k||f.c!==C.ok||q<0||q>1)continue;const cx=k.x+k.w/2,z=cfg.touch?loud(f.v):.6;g.fillStyle='#fff';g.globalAlpha=1-q;
+  if(!calm)for(const[m,f]of flash){const k=by.get(m),q=f.b?(now-f.b)/260:1-(f.t-now)/260;if(!k||f.c!==C.ok||q<0||q>1)continue;const cx=k.x+k.w/2,z=cfg.force?loud(f.v):.6;g.fillStyle='#fff';g.globalAlpha=1-q;
     for(let i=0;i<7;i++){const a=Math.PI*(i+.5)/7,d=10+q*(20+i%3*10)*(.4+z*2);g.beginPath();g.arc(cx+Math.cos(a)*d,ky-Math.sin(a)*d,(1.4+z*3.4)*(1-q)+.6,0,7);g.fill()}g.globalAlpha=1}
   g.restore();
   // felt strip and keys
@@ -1040,10 +1048,10 @@ function draw(){
   g.fillStyle=C.lac;g.fillRect(0,kt,W,kh);
   const T=kt+5,kk=kh-5;
   // a lit key is filled from the bottom like a gauge: how loud it should be, and once struck how loud it was, with a line where it should have been
-  const lit=(x,y,w,h,c,m,n,f)=>{const q=stroke.get(m),mine=q&&f&&f.c===C.ok&&f.v,lv=!cfg.touch||f&&!mine?1:mine?loud(q.v):n&&song.loud?.marked?loud(strength(n)):1,H=lv>=1?h:Math.max(34,h*lv);
+  const lit=(x,y,w,h,c,m,n,f)=>{const q=stroke.get(m),mine=q&&f&&f.c===C.ok&&f.v,lv=!cfg.force||f&&!mine?1:mine?gauge(q.v):n&&song.loud?.marked?gauge(strength(n)):1,H=lv>=1?h:Math.max(24,h*lv);
     g.save();g.clip();g.fillStyle=c;if(H<h){g.globalAlpha=.32;g.fillRect(x,y,w,h);g.globalAlpha=1}g.fillRect(x,y+h-H,w,H);
     if(H<h){g.fillStyle='#ffffffb3';g.fillRect(x,y+h-H,w,2)}
-    if(mine&&q.want){g.fillStyle='#1c1416';g.fillRect(x,y+h-Math.max(34,h*loud(q.want))-2,w,4)}g.restore()};wanted(0);
+    if(mine&&q.want){g.fillStyle='#1c1416';g.fillRect(x,y+h-Math.max(24,h*gauge(q.want))-2,w,4)}g.restore()};wanted(0);
   for(const pass of[0,1])for(const k of keys){if(k.b!==pass)continue;
     const n=nextSet.get(k.m),f0=flash.get(k.m),f=f0?.b&&n&&now-f0.b>260?null:f0,c=f&&f.t>now?f.c:n?C[n.h]:null,h=k.b?kk*.62:kk-3;
     const x=k.x+(k.b?0:.7),w=k.w-(k.b?0:1.4),dn=c?(k.b?0:3):0;
@@ -1063,15 +1071,12 @@ function draw(){
     const tw=Math.min(W-32,g.measureText(mk.s).width);g.fillStyle=nw?C.ped:C.lac;rr(8,sh+8,tw+16,26,6);g.fill();g.fillStyle=nw?C.lac:C.ped;g.fillText(mk.s,16,sh+22,tw);g.textBaseline='alphabetic'}
   touchBox(sh,ky);staff(sh)}
 // the latest strokes as small bars, taller = harder
-function touchBox(sh,ky){if(!cfg.touch||ky-sh<130)return;const demo=cfg.mode==='demo',want=wanted(Math.max(0,pos)+.02);
+function touchBox(sh,ky){if(!cfg.force||ky-sh<130)return;const demo=cfg.mode==='demo',want=wanted(Math.max(0,pos)+.02);
   const w=Math.min(244,W*.44),h=62,x=W-w-10,y=sh+10,n=30,u=(w-20)/n;g.fillStyle='#1b0810e6';rr(x,y,w,h,14);g.fill();
-  g.fillStyle='#dcbcc4';g.font='13px "Noto Sans SC",sans-serif';g.textAlign='left';g.textBaseline='alphabetic';if(demo){
-    g.fillText(Z('这里的强弱','Loudness here'),x+12,y+19);if(!want){g.fillStyle='#a98790';g.fillText(Z('谱子上没有写强弱','Not marked in this score'),x+12,y+43,w-24);return}
-    g.fillStyle='#fbf6ec';g.font='700 18px "Noto Sans SC",sans-serif';g.fillText(want.s,x+12,y+45,w-92);
-    for(let i=0;i<6;i++){const b=8+i*6.5;g.fillStyle=i<want.i?C.ped:'#5a3341';rr(x+w-72+i*10,y+h-10-b,7,b,3);g.fill()}return}
-  g.fillText(want?Z('这里要','Play ')+want.s:Z('轻重','Touch'),x+12,y+17,w-24);
-  if(!touch.length){g.fillStyle='#a98790';g.fillText(midiOn?Z('弹一个键就会显示','Play a key to see it'):Z('连上琴后显示','Shown once the piano is connected'),x+12,y+42,w-24);return}
-  touch.forEach((q,i)=>{const b=Math.max(3,loud(q.v)*(h-28));g.fillStyle=q.h?C[q.h]:'#e8c9bd';rr(x+10+(n-touch.length+i)*u,y+h-7-b,u-2,b,3);g.fill()})}
+  g.fillStyle='#dcbcc4';g.font='13px "Noto Sans SC",sans-serif';g.textAlign='left';g.textBaseline='alphabetic';  if(demo&&!want){g.fillText(Z('每个音的轻重','Touch, note by note'),x+12,y+19);g.fillStyle='#a98790';g.fillText(Z('谱子上没有写强弱','Not marked in this score'),x+12,y+43,w-24);return}
+  const ts=demo?steps.flat().filter(n=>n.t<=pos+.02).slice(-n).map(q=>({v:strength(q),h:q.h})):touch;g.fillText(want?(demo?'':Z('这里要','Play '))+want.s:Z('轻重','Touch'),x+12,y+17,w-24);
+  if(!ts.length){g.fillStyle='#a98790';if(!demo)g.fillText(midiOn?Z('弹一个键就会显示','Play a key to see it'):Z('连上琴后显示','Shown once the piano is connected'),x+12,y+42,w-24);return}
+  ts.forEach((q,i)=>{const b=Math.max(3,gauge(q.v)*(h-28));g.fillStyle=q.h?C[q.h]:'#e8c9bd';rr(x+10+(n-ts.length+i)*u,y+h-7-b,u-2,b,3);g.fill()})}
 let lt=performance.now();
 function tick(){
   const t=performance.now(),dt=Math.min(.1,Math.max(0,(t-lt)/1000));lt=t;
@@ -1159,7 +1164,7 @@ $('speed').oninput=e=>{if(wantsRec()&&(on||want)){on=false;want=true}cfg.speed=+
 $('sec').onchange=e=>{const[a,b]=e.target.value.split('-');setRange(+a,+b)};
 $('pout').onchange=e=>{cfg.pout=e.target.checked;saveCfg();const was=on&&cfg.mode==='demo';if(was)on=false;hush();if(was)start();else if(wantsRec())soon();ui();if(!on)tell()};
 $('hold').onchange=e=>{cfg.hold=e.target.value;saveCfg();setHolds();tell()};
-$('touch').onchange=e=>{cfg.touch=e.target.checked;saveCfg()};
+$('touch').onchange=e=>{cfg.force=e.target.checked;saveCfg()};
 $('names').onchange=e=>{cfg.names=e.target.value;saveCfg();tell()};
 for(const k of['loop','metro'])$(k).onchange=e=>{cfg[k]=e.target.checked;saveCfg()};
 $('from').onchange=e=>{const v=+e.target.value|0;setRange(v,Math.max(v,to))};
