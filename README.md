@@ -21,4 +21,4 @@ It has been used with one piano so far, a Roland NUVOLA-GX over Bluetooth.
 - `piano-link.cs`: receives the keys through Windows and can play notes on the piano
 - `mic-draft.js`: draft for listening through the microphone, paused
 
-Scores, recordings and the code in the iPad address are not in this repository. The page works without them and comes with three demo songs.
+Scores, recordings and the code in the iPad address are not in this repository. The page works without them and comes with five demo songs.
