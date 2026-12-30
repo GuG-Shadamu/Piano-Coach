@@ -1054,9 +1054,10 @@ function draw(){
     const tw=Math.min(W-32,g.measureText(mk.s).width);g.fillStyle=nw?C.ped:C.lac;rr(8,sh+8,tw+16,26,6);g.fill();g.fillStyle=nw?C.lac:C.ped;g.fillText(mk.s,16,sh+22,tw);g.textBaseline='alphabetic'}
   touchBox(sh,ky);staff(sh)}
 // the latest strokes as small bars, taller = harder
-function touchBox(sh,ky){const t=touch.at(-1);if(!cfg.touch||!t||ky-sh<130||performance.now()-t.t>8000)return;
+function touchBox(sh,ky){if(!cfg.touch||cfg.mode==='demo'||ky-sh<130)return;
   const w=Math.min(244,W*.44),h=62,x=W-w-10,y=sh+10,n=30,u=(w-20)/n;g.fillStyle='#1b0810e6';rr(x,y,w,h,14);g.fill();
   g.fillStyle='#dcbcc4';g.font='13px "Noto Sans SC",sans-serif';g.textAlign='left';g.textBaseline='alphabetic';g.fillText(Z('轻重','Touch'),x+12,y+17);
+  if(!touch.length){g.fillStyle='#a98790';g.fillText(midiOn?Z('弹一个键就会显示','Play a key to see it'):Z('连上琴后显示','Shown once the piano is connected'),x+12,y+42,w-24);return}
   touch.forEach((q,i)=>{const b=Math.max(3,loud(q.v)*(h-14));g.fillStyle=q.h?C[q.h]:'#e8c9bd';rr(x+10+(n-touch.length+i)*u,y+h-7-b,u-2,b,3);g.fill()})}
 let lt=performance.now();
 function tick(){
