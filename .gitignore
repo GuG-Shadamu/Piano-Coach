@@ -1,0 +1,15 @@
+# Private: the address code for the iPad
+ipad-key.txt
+# Songs and recordings stay on this computer (copyright)
+*.txt
+*.m4a
+*.mp3
+*.wav
+*.ogg
+*.mid
+*.midi
+*.mxl
+*.musicxml
+# Built by build-link.cmd
+piano-link.exe
+__pycache__/
