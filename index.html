@@ -46,7 +46,8 @@ input[type=checkbox]::before{content:"";position:absolute;left:3px;top:3px;width
 input[type=checkbox]:checked{background:#3f9d6c}input[type=checkbox]:checked::before{transform:translateX(18px)}
 /* what to do now */
 #say{padding:4px 16px;min-height:44px;display:flex;gap:18px;align-items:center;font-size:17px}
-#msg{flex:1}
+#say{min-height:52px}body.play #say{font-size:22px;line-height:1.35}
+#msg{flex:1}.no{color:#ff8a90;font-weight:600;margin-right:14px}
 .k{display:inline-flex;align-items:center;gap:7px;border-radius:8px;padding:2px 4px 2px 10px;margin:1px 7px 1px 0;font-weight:600;color:#1d1a17}
 .k.L{background:var(--L)}.k.R{background:var(--R)}.k b{background:#fff;border-radius:50%;width:26px;height:26px;line-height:26px;text-align:center;font-size:17px}.k:not(:has(b)){padding-right:9px}
 .w{color:var(--soft);margin-right:10px}
@@ -128,6 +129,7 @@ dialog h3{margin:24px 0 4px;font-size:18px;font-weight:600}dialog ol{margin:10px
     <button data-v="L" data-en="Left">左手</button><button data-v="R" data-en="Right">右手</button><button data-v="B" data-en="Both">双手</button>
   </div>
   <select id="sec" aria-label="练哪一段" data-enl="Which section"></select>
+  <button id="back" hidden></button>
   <div class="seg" id="spd" role="group" aria-label="速度" data-enl="Speed"><button id="slow" aria-label="慢一点" data-enl="Slower">−</button><span id="spv"></span><button id="fast" aria-label="快一点" data-enl="Faster">＋</button></div>
   <input type="range" id="speed" min="25" max="120" step="5" hidden>
   <label class="tick"><input type="checkbox" id="loop"><span data-en="Loop">循环</span></label>
@@ -510,15 +512,18 @@ function openSong(id){
   const s=everySong().find(x=>x.id===id)||everySong()[0];cfg.song=s.id;saveCfg();song=load(s);fillSongs();
   $('edit').textContent=s.text?Z('改谱','Edit score'):Z('删除','Delete');openRec(s.id);const L=song.bars.length,rg=cfg.range?.[s.id];from=rg?Math.max(1,Math.min(L,rg[0])):1;to=rg?Math.max(from,Math.min(L,rg[1])):L;guessed=!song.peds?.length;peds=guessed?guessPeds(song):song.peds;
   reset()}
-function setRange(a,b){const L=song.bars.length;from=Math.max(1,Math.min(L,a||1));to=Math.max(from,Math.min(L,b||L));
+// after "only the hardest part": where to go back to
+const hard=()=>cfg.back?.[0]===cfg.song,backTo=()=>{const[,a,b]=cfg.back;return a===1&&b>=song.bars.length?Z('回到整首','Back to the whole song'):Z('回到第 '+a+'–'+b+' 小节','Back to bars '+a+'–'+b)};
+function goBack(){const[,a,b,l]=cfg.back;cfg.loop=l;setRange(a,b)}
+function setRange(a,b){delete cfg.back;const L=song.bars.length;from=Math.max(1,Math.min(L,a||1));to=Math.max(from,Math.min(L,b||L));
   cfg.range={...cfg.range};if(from===1&&to===L)delete cfg.range[cfg.song];else cfg.range[cfg.song]=[from,to];saveCfg();reset()}
 // how each bar went lately, per song and hand, kept between days
 let hist=store.get('hist',{});const heat=i=>hist[cfg.song+cfg.hand]?.[i]||0;
 function remember(){
   if(!stats.key||stats.done)return;stats.done=true;const ok={...okBars(stats.key)},q=hist[stats.key]={...hist[stats.key]};let any=false;const per=stats.map(()=>[]);if(stats.mode!=='wait')for(const n of steps.flat())if(n.r===1||n.r===2)per[n.b]?.push(n);const cnt={};if(stats.mode==='wait')for(const q of steps)cnt[q[0].b]=(cnt[q[0].b]||0)+1;
-  stats.forEach((s,i)=>{let v;if(stats.mode==='wait'){if(!s.n)return;v=s.bad+(s.wait/s.n>3?.5:0)}else{const ns=per[i];if(!ns.length)return;v=ns.filter(n=>n.r===2).length}
-    any=true;if(v>=.5)delete ok[i];else if(stats.mode!=='wait'||s.n>=(cnt[i]||0))ok[i]=1;const x=+((q[i]===undefined?v:q[i]*.5+Math.min(6,v)*.5)).toFixed(2);if(x<.2)delete q[i];else q[i]=x});
-  if(any){store.set('hist',hist);plog[stats.key.slice(0,-1)]={t:Date.now(),hand:stats.key.at(-1)};plog[stats.key]={ok};store.set('log',plog)}}
+  stats.forEach((s,i)=>{let v;if(stats.mode==='wait'){if(!s.n)return;const m=tooMany(s.bad,s.n);v=m?s.bad:(s.bad?.3:0)+(s.wait/s.n>3?.3:0)}else{const ns=per[i];if(!ns.length)return;const c=ns.filter(n=>n.r===2).length+s.extra;v=tooMany(c,ns.length)?c:c?.3:0}
+    any=true;if(v>=1)delete ok[i];else if(!v)if(stats.mode!=='wait'||s.n>=(cnt[i]||0))ok[i]=1;const x=+((q[i]===undefined?v:q[i]*.5+Math.min(6,v)*.5)).toFixed(2);if(x<.2)delete q[i];else q[i]=x});
+  if(any){store.set('hist',hist);plog[stats.key.slice(0,-1)]={t:Date.now(),hand:stats.key.at(-1)};plog[stats.key]={...plog[stats.key],ok};store.set('log',plog)}}
 function fillSec(){
   const L=song.bars.length,z=L>16?8:4,ps=song.parts?.length?song.parts:L>z?Array.from({length:Math.ceil(L/z)},(_,i)=>[i*z+1,Math.min(L,i*z+z)]):[],o=[new Option(Z('全曲','Whole song'),'1-'+L)];
   ps.forEach((p,i)=>o.push(new Option(Z('第 ','Section ')+(i+1)+Z(' 段（',' (bars ')+p[0]+'–'+p[1]+Z(' 小节）',')'),p[0]+'-'+p[1])));
@@ -560,45 +565,46 @@ function balance(){const f=h=>{const q=steps.flat().filter(n=>n.h===h&&n.v&&(n.r
 function struck(m){down.add(m);
   if(on&&cfg.mode==='wait'&&steps[idx]&&holding(steps[idx][0].t).some(n=>n.m===m)){flash.set(m,{c:C.ok,t:performance.now()+260});next();return}
   const before=new Set(steps.flat().filter(n=>n.r===1));played(m,true);if(on&&cfg.mode!=='demo')for(const n of steps.flat())if(n.m===m&&n.r===1&&!before.has(n)&&down.has(m))n.k=true}
-let drag=null,skipTo=-1e9;
+let drag=null,skipTo=-1e9,leadTo=-1e9,halted=false;
 // carry on from score position t: everything from the nearest note onwards is to be played again
 function seek(t,settle){
-  hush();
+  hush();halted=false;leadTo=-1e9;
   const a=tA(),z=steps.at(-1)?.[0].t??a;pos=Math.max(a-.5,Math.min(z,t));if(!settle)return;
   let i=0;while(i+1<steps.length&&Math.abs(steps[i+1][0].t-pos)<=Math.abs(steps[i][0].t-pos))i++;idx=i;const x=steps[i]?.[0].t??a;skipTo=x;
   // what is to be played again is counted again
-  const sb=steps[i]?.[0].b??0;stats.forEach((s,k)=>{if(k>sb)s.n=s.hit=s.bad=s.wait=s.slip=0;else if(k===sb&&s.n){const m=steps.filter((q,j)=>j<i&&q[0].b===k).length;if(m<s.n){s.wait*=m/s.n;s.n=m}}});
-  steps.forEach((s,k)=>{for(const n of s)n.r=k<i?(n.r===1||n.r===2)&&cfg.mode!=='demo'?n.r:3:0});setHolds();
+  const sb=steps[i]?.[0].b??0;stats.forEach((s,k)=>{if(k>sb||k===sb&&!steps.some((q,j)=>j<i&&q[0].b===k))s.extra=0;if(k>sb)s.n=s.hit=s.bad=s.wait=s.slip=0;else if(k===sb&&s.n){const m=steps.filter((q,j)=>j<i&&q[0].b===k).length;if(m<s.n){s.wait*=m/s.n;s.n=m}}});
+  steps.forEach((s,k)=>{for(const n of s){if(k>=i)n.off=0;n.r=k<i?(n.r===1||n.r===2)&&cfg.mode!=='demo'?n.r:3:0}});setHolds();
   pos=cfg.mode==='tempo'?x-Math.max(1,1.5/secPerBeat()):x-(cfg.mode==='demo'?.02:0);lastBeat=-1e9;armKey='';armed=null;pedLog=[{p:-1e9,d:pedDown}];stepAt=performance.now();fresh='';if(on&&useRec())seekRec();tell()}
 let lap='',clean=0,spent=0,laps=[],lapBad={},lapTime=0,lapTouch=null;
 function reset(keep){
   remember();if(keep!==true){lap='';clean=0;laps=[];lapBad={};lapTime=0;lapTouch=null}spent=0;
-  on=false;skipTo=-1e9;const g=new Map();
-  for(const n of song.notes){n.r=0;n.x=0;n.v=0;if(active(n)&&n.t>=tA()-1e-4&&n.t<tB()-1e-4){const k=Math.round(n.t*96);g.has(k)||g.set(k,[]);g.get(k).push(n)}}
-  steps=[...g.values()];setHolds();range();idx=0;pos=tA()-(cfg.mode!=='tempo'?.5:song.beats*4/song.type);stats=song.bars.map(()=>({n:0,hit:0,bad:0,wait:0,slip:0}));stats.key=cfg.mode==='demo'?'':cfg.song+cfg.hand;stats.mode=cfg.mode;fillSec();
+  on=halted=false;skipTo=leadTo=-1e9;const g=new Map();
+  for(const n of song.notes){n.r=0;n.x=0;n.v=0;n.off=0;if(active(n)&&n.t>=tA()-1e-4&&n.t<tB()-1e-4){const k=Math.round(n.t*96);g.has(k)||g.set(k,[]);g.get(k).push(n)}}
+  steps=[...g.values()];setHolds();range();idx=0;pos=tA()-(cfg.mode!=='tempo'?.5:song.beats*4/song.type);stats=song.bars.map(()=>({n:0,hit:0,bad:0,wait:0,slip:0,extra:0}));stats.key=cfg.mode==='demo'?'':cfg.song+cfg.hand;stats.mode=cfg.mode;fillSec();
   lastBeat=-1e9;armKey='';pedLog=[{p:-1e9,d:pedDown}];stepAt=performance.now();ui();tell()}
 function ui(){
   for(const k of['mode','hand'])for(const b of $(k).children)b.setAttribute('aria-pressed',b.dataset.v===cfg[k]);
   $('speed').value=cfg.speed;$('spv').textContent=cfg.speed+'%';$('from').value=from;$('to').value=to;$('from').max=$('to').max=song.bars.length;
-  $('loop').checked=cfg.loop;$('metro').checked=cfg.metro;$('ped').checked=cfg.ped;$('touch').checked=cfg.force;$('names').value=cfg.names;$('hold').value=cfg.hold;$('pout').checked=cfg.pout;$('play').textContent=on||want?Z('暂停','Pause'):Z('开始','Start');document.body.classList.toggle('play',on||want||again)}
+  $('back').hidden=!hard();if(hard())$('back').textContent=backTo();$('loop').checked=cfg.loop;$('metro').checked=cfg.metro;$('ped').checked=cfg.ped;$('touch').checked=cfg.force;$('names').value=cfg.names;$('hold').value=cfg.hold;$('pout').checked=cfg.pout;$('play').textContent=on||want?Z('暂停','Pause'):Z('开始','Start');document.body.classList.toggle('play',on||want||again)}
 const nm=(m,f)=>{const flat=f<0,s=spell(m,flat),i=((s.s%7)+7)%7,ac=s.a>0?'♯':s.a<0?'♭':'';
   return cfg.names==='do'?['do','re','mi','fa','sol','la','si'][i]+ac:cfg.names==='num'?(i+1)+ac:LET[i]+ac};
 const full=n=>{const z=cfg.names==='none'?'abc':cfg.names,o=cfg.names;cfg.names=z;const r=nm(n.m,n.a)+(z==='abc'?Math.floor(n.m/12)-1:'');cfg.names=o;return r};
 let said='';
 // t: the whole message in words; ks: the keys to press, shown as coloured tiles after the words in pre
-function say(t,ks,pre,post){if(said===t)return;said=t;const m=$('msg');m.textContent=t;if(!ks)return;
-  const e=(c,x)=>{const o=document.createElement('span');o.className=c;o.textContent=x;return o},o=[];if(pre)o.push(e('w',pre));
+function say(t,ks,pre,post,bad){if(said===t)return;said=t;const m=$('msg');m.textContent=t;if(!ks)return;
+  const e=(c,x)=>{const o=document.createElement('span');o.className=c;o.textContent=x;return o},o=[];if(bad)o.push(e('no',bad));if(pre)o.push(e('w',pre));
   for(const h of'LR'){const q=ks.filter(n=>n.h===h).sort((a,b)=>a.m-b.m);if(!q.length)continue;if(cfg.hand==='B')o.push(e('w',h==='L'?Z('左手','Left'):Z('右手','Right')));
     for(const n of q){const k=e('k '+h,full(n)+(n.need?Z(' 按住',' hold'):''));if(n.f){const f=document.createElement('b');f.textContent=n.f;k.append(f)}o.push(k)}}
   if(post)o.push(e('w',post));m.replaceChildren(...o)}
-let fresh='';
+let fresh='',oops=0;
 function tell(extra){
   if(on)fresh='';else if(fresh&&steps.length)return say(fresh);
   if(!steps.length)return say(Z('这几个小节里，这只手没有音符。换一只手或换几个小节试试。','This hand has no notes in these bars. Try the other hand or other bars.'));
   if(!on&&job&&wantsRec()&&job.sp===cfg.speed)return say(Z('正在准备 ','Preparing the recording at ')+cfg.speed+Z('% 速度的原声，几秒钟就好。','% speed, just a few seconds. ')+prog+'%'+(want?Z('，好了会自动开始。','. It will start by itself.'):''));
   if(!on)return say(cfg.mode==='demo'?Z('按“开始”听示范，','Press Start to listen: ')+(cfg.hand==='B'?Z('双手','both hands'):cfg.hand==='R'?Z('只有右手','right hand only'):Z('只有左手','left hand only'))+Z('，速度 ',', speed ')+cfg.speed+Z('%。','%. ')+(viaPiano()?Z('声音从琴里出来。','The sound comes from the piano.'):useRec()?Z('用的是原视频的声音。','This is the original recording.'):rec0?Z('选“双手”可以听原视频的声音。','Choose Both to hear the original recording.'):''):cfg.mode==='wait'?Z('按“开始”，亮哪个键就弹哪个键，弹对了才会往下走。','Press Start and play the keys that light up. It waits until you get them right. ')+(midiOn||A?.mic?'':Z('先连接电钢琴或打开麦克风，也可以直接点屏幕上的琴键。','First connect your piano or turn on the microphone, or tap the keys on the screen.')):Z('按“开始”，先空一小节，音符落到琴键时弹下去。','Press Start. After one empty bar, play each note as it reaches the keys.'));
   if(cfg.mode==='wait'&&steps[idx]){const b=Z('第 ','Bar ')+(steps[idx][0].b+1)+Z(' 小节，',': '),q=steps[idx].filter(n=>!n.r);if(!q.length)return say(b+Z('没有按住，算弹错一次。请把 ','a note was not held, which counts as a mistake. Press ')+holding(steps[idx][0].t).filter(lost).map(who).join(Z('、',', '))+Z(' 按回去，按住。',' again and hold.'));
-    return say((extra?extra+' ':'')+b+Z('请弹 ','play ')+q.map(n=>who(n)+(n.need?Z('并按住',' and hold'):'')).join(Z('、',', '))+(cfg.loop&&lap?Z('　（',' (')+lap+Z('）',')'):''),q,(extra?extra+' ':'')+Z('第 ','Bar ')+(steps[idx][0].b+1)+Z(' 小节',''),cfg.loop?lap:'')}
+    return say((extra?extra+' ':'')+b+Z('请弹 ','play ')+q.map(n=>who(n)+(n.need?Z('并按住',' and hold'):'')).join(Z('、',', '))+(cfg.loop&&lap?Z('　（',' (')+lap+Z('）',')'):''),q,extra?'':Z('第 ','Bar ')+(steps[idx][0].b+1)+Z(' 小节',''),cfg.loop?lap:'',extra)}
+  if(extra&&cfg.mode==='tempo'){oops=performance.now();return say(extra,[],'','',extra)}oops=0;
   say(extra||(cfg.mode==='demo'?(viaPiano()?Z('琴正在示范','The piano is playing the demo'):useRec()?Z('正在播放原视频的声音','Playing the original recording'):Z('正在示范','Playing the demo')):Z('跟着节奏弹','Play along with the beat')+(lap?Z('　（',' (')+lap+Z('）',')'):'')))}
 
 /* ---------- sound ---------- */
@@ -732,17 +738,35 @@ const demoTempo=()=>{const a=song.tmap;if(!a?.length)return song.tempo;let i=0;w
 const secPerBeat=()=>60/((cfg.mode==='demo'?demoTempo():song.tempo)*cfg.speed/100);
 function windowNotes(){ // tempo mode: notes that may be played now
   const s=secPerBeat(),r=[];for(const st of steps){const dt=(st[0].t-pos)*s;if(dt>.35)break;if(dt>-.42)for(const n of st)if(!n.r)r.push(n)}return r}
+// within this many seconds of the beat counts as in time; further off it was the right key too early or too late
+const near=()=>Math.max(.12,Math.min(.18,secPerBeat()/4)),barAt=p=>{let b=0;while(b+1<song.bars.length&&song.bars[b+1]<=p+.01)b++;return b};
+// share of notes that were right, where a key too many counts like a note missed
+const extras=()=>stats.reduce((a,s)=>a+(s.extra||0),0),grade=()=>{const q=steps.flat().filter(n=>n.r!==3);return Math.round(q.filter(n=>n.r===1).length/(q.length+extras()||1)*100)};
+// a single slip does not make a bar red; n: how much there was to play in it
+const tooMany=(v,n)=>v>=(n<3?1:Math.max(2,n*.2));
+function inTime(m){const s=secPerBeat(),w=near(),c=windowNotes().filter(n=>n.m===m),far=n=>Math.abs(n.t-pos)*s,
+    n=c.filter(n=>far(n)<=w).sort((a,b)=>far(a)-far(b))[0]||c.find(n=>!n.off),now=performance.now();
+  if(!n){ // sounded again, played by the hand not being practised, or before the start: not a mistake
+    if(pos<steps[0][0].t-.35/s||pos<skipTo-.35/s||song.notes.some(x=>x.m===m&&Math.abs(x.t-pos)*s<.42)){flash.set(m,{c:'#b4b9bf',t:now+250,v:vel});return false}
+    wrong(m);return false}
+  const off=(pos-n.t)*s;if(Math.abs(off)<=w)return true;
+  const c2=c.filter(x=>Math.abs(x.t-n.t)<.01);for(const x of c2){x.off=off<0?-1:1;if(off>0){x.r=2;x.v=vel}} // too early: may still be put right in time
+  felt(n.h,n);flash.set(m,{c:C.ped,t:now+600,v:vel});tell(off<0?Z('弹早了','Too early'):Z('弹晚了','Too late'))}
 function played(m,exact){ // a key went down (MIDI, screen, or a confirmed microphone hit)
   if(!on||cfg.mode==='demo'){if(exact){felt('',null,m);flash.set(m,{c:'#b4b9bf',t:performance.now()+250,v:vel})}return}
-  const c=cfg.mode==='wait'?(steps[idx]||[]):windowNotes(),n=c.find(n=>n.m===m&&!n.r);
-  if(n){const q=c.filter(x=>x!==n&&x.m===m&&!x.r&&Math.abs(x.t-n.t)<.01);for(const x of q){x.r=1;if(cfg.mode==='tempo')stats[x.b].hit++}n.r=1;n.v=vel;felt(n.h,n);flash.set(m,{c:C.ok,t:performance.now()+(vel?600:260),v:vel,b:performance.now()});if(cfg.mode==='tempo')stats[n.b].hit++;else{const e=holding(n.t).filter(y=>due(y,n.t)&&(cfg.hold==='strict'||y.slipAt<0));for(const y of e)slip(y,idx);next();if(e.length&&on&&cfg.hold!=='strict')tell(e.map(who).join(Z('、',', '))+Z(' 松早了，算错一次。',' released too early. That counts as a mistake.'))}}
+  if(exact&&cfg.mode==='tempo'&&!inTime(m))return;
+  const c=cfg.mode==='wait'?(steps[idx]||[]):windowNotes().sort((a,b)=>Math.abs(a.t-pos)-Math.abs(b.t-pos)),n=c.find(n=>n.m===m&&!n.r);
+  if(n){const q=c.filter(x=>x!==n&&x.m===m&&!x.r&&Math.abs(x.t-n.t)<.01);for(const x of q){x.r=1;if(cfg.mode==='tempo')stats[x.b].hit++}n.r=1;n.v=vel;felt(n.h,n);flash.set(m,{c:C.ok,t:performance.now()+(vel?600:260),v:vel,b:performance.now()});if(cfg.mode==='tempo'){stats[n.b].hit++;if(oops&&performance.now()-oops>1500)tell()}else{const e=holding(n.t).filter(y=>due(y,n.t)&&(cfg.hold==='strict'||y.slipAt<0));for(const y of e)slip(y,idx);next();if(e.length&&on&&cfg.hold!=='strict')tell(e.map(who).join(Z('、',', '))+Z(' 松早了，算错一次。',' released too early. That counts as a mistake.'))}}
   else if(exact&&!c.some(n=>n.m===m))wrong(m)}
 function wrong(m){
   flash.set(m,{c:C.bad,t:performance.now()+450});
-  const st=steps[Math.min(idx,steps.length-1)];if(cfg.mode==='wait'&&st){stats[st[0].b].bad++;tell(Z('听到的是 ','Heard ')+full({m,a:0})+Z('，不对。',': not the right note.'))}}
+  if(cfg.mode==='tempo'){stats[barAt(pos)].extra++;return tell(Z('多弹了 ','Extra note: ')+full({m,a:signOf(m)}))}
+  const st=steps[Math.min(idx,steps.length-1)];if(st){stats[st[0].b].bad++;tell(Z('弹成了 ','You played ')+full({m,a:signOf(m)}))}}
+// name a black key the way this song writes it
+function signOf(m){let s=0,all=0;for(const n of song.notes){all+=n.a||0;if((n.m-m)%12===0)s+=n.a||0}return(s||all)<0?-1:0}
 /* pedal: a change means lift and press again, normally just after the beat */
 const adj=i=>i>0&&peds[i].t-peds[i-1].e<.5;
-function pedal(d){pedSeen=true;if(d!==pedDown){pedDown=d;pedLog.push({p:pos,d})}}
+function pedal(d){pedSeen=true;if(d!==pedDown){pedDown=d;pedLog.push({p:Math.max(pos,leadTo-.02),d})}}
 function judgePed(){
   const s=secPerBeat(),o={n:0,ok:0,held:0,miss:0,bars:new Set()};
   peds.forEach((x,i)=>{if(x.t<Math.max(tA(),skipTo)-.01||x.t>=tB()-.01)return;o.n++;
@@ -766,9 +790,9 @@ let again=false;
 function finish(){
   const slips=stats.reduce((a,s)=>a+s.slip,0);
   if(cfg.loop){const m=cfg.mode,s=song,all=steps.flat().filter(n=>n.r!==3);
-    if(m!=='demo'){laps.push(m==='wait'?stats.reduce((a,x)=>a+x.bad,0):Math.round(all.filter(n=>n.r===1).length/(all.length||1)*100));lapTime+=spent;lapTouch=balance()||lapTouch;stats.forEach((x,i)=>{const v=m==='wait'?x.bad:all.filter(n=>n.b===i&&n.r!==1).length;if(v)lapBad[i]=(lapBad[i]||0)+v})}
+    if(m!=='demo'){laps.push(m==='wait'?stats.reduce((a,x)=>a+x.bad,0):grade());lapTime+=spent;lapTouch=balance()||lapTouch;stats.forEach((x,i)=>{const v=m==='wait'?x.bad:all.filter(n=>n.b===i&&n.r!==1).length+x.extra;if(v)lapBad[i]=(lapBad[i]||0)+v})}
     if(m==='wait'){const w=stats.reduce((a,x)=>a+x.bad,0);lap=w?Z('上一遍错 '+w+' 次','last time: '+w+(w>1?' mistakes':' mistake')):Z('上一遍没有弹错','last time: no mistakes');{const u=cfg.force&&balance();if(u&&u.L>u.R+3)lap+=Z('，左手偏重',', left hand heavy')}reset(true);start();return}
-    if(m==='tempo'){const p=Math.round(all.filter(n=>n.r===1).length/(all.length||1)*100);lap=Z('上一遍 ','last time: ')+p+'%';clean=p>=95?clean+1:0;
+    if(m==='tempo'){const p=grade();lap=Z('上一遍 ','last time: ')+p+'%';clean=p>=90?clean+1:0;
       if(clean>=2&&cfg.speed<100){clean=0;cfg.speed=Math.min(100,cfg.speed+5);saveCfg();lap+=Z('，连着两遍都稳，速度加到 ',', steady twice in a row, speed raised to ')+cfg.speed+'%'}}
     {const u=cfg.force&&balance();if(u&&u.L>u.R+3)lap+=Z('，左手偏重',', left hand heavy')}
     again=true;reset(true);const st=stats;setTimeout(()=>{again=false;if(!on&&stats===st&&cfg.mode===m&&song===s&&!home&&!document.querySelector('dialog[open]'))start();else ui()},700);return}
@@ -776,17 +800,18 @@ function finish(){
   on=false;ui();tell();if(cfg.mode==='demo'){reset();return}
   const tot=steps.flat().filter(n=>n.r!==3);let bars;
   if(cfg.mode==='tempo'){
-    const h=tot.filter(n=>n.r===1).length,p=Math.round(h/tot.length*100);$('sumh').textContent=Z('跟节奏弹完了','Keep time: finished');$('score').textContent=p+'%';
-    bars=stats.map((s,i)=>({i,v:tot.filter(n=>n.b===i&&n.r!==1).length})).filter(x=>x.v);
-    $('sumt').textContent=Z(`${tot.length} 个音里弹中了 ${h} 个。`,`You hit ${h} of ${tot.length} notes. `)+(slips?Z(`有 ${slips} 个松早了，算弹错。`,`${slips} released too early, counted as mistakes. `):'')+(bars.length?Z('漏得最多的是第 ','Most misses: '+pl(bars))+top3(bars)+Z(' 小节。','.'):Z('全部弹中，可以把速度调快一点。','All notes hit. You can turn the speed up a little.'))+pedText()}
+    const h=tot.filter(n=>n.r===1).length,x=extras(),e=tot.filter(n=>n.r!==1&&n.off<0).length,l=tot.filter(n=>n.r!==1&&n.off>0).length;$('sumh').textContent=Z('跟节奏弹完了','Keep time: finished');$('score').textContent=grade()+'%';
+    bars=stats.map((s,i)=>({i,v:tot.filter(n=>n.b===i&&n.r!==1).length+s.extra})).filter(x=>x.v);
+    $('sumt').textContent=Z(`${tot.length} 个音里弹准了 ${h} 个。`,`${h} of ${tot.length} notes right and in time. `)+(e||l?Z((e?`弹早了 ${e} 个`:'')+(e&&l?'，':'')+(l?`弹晚了 ${l} 个`:'')+'。',(e?`${e} too early`:'')+(e&&l?', ':'')+(l?`${l} too late`:'')+'. '):'')+(x?Z(`多按了 ${x} 个键。`,`${x} extra ${x>1?'keys':'key'} pressed. `):'')+(slips?Z(`有 ${slips} 个松早了，算弹错。`,`${slips} released too early, counted as mistakes. `):'')+(bars.length?Z('错得最多的是第 ','Most mistakes: '+pl(bars))+top3(bars)+Z(' 小节。','. '):cfg.speed<100?Z('全部弹准，可以把速度调快一点。','You can turn the speed up a little. '):Z('全部弹准了。',''))+(e+l>3&&e+l>tot.length*.15&&!cfg.metro?Z('可以在“设置”里打开节拍器，听着拍子弹。','Turning on the metronome in Settings may help.'):'')+pedText()}
   else{
     const w=stats.reduce((a,s)=>a+s.bad,0);$('sumh').textContent=Z('弹完了','Finished');$('score').textContent=w?Z(`错 ${w} 次`,w+(w>1?' mistakes':' mistake')):Z('没有弹错','No mistakes');const sl=slips?Z(`其中 ${slips} 次是该按住的键松早了。`,`${slips} of them: a held key released too early. `):'';
     bars=stats.map((s,i)=>({i,v:s.n?s.bad*2+s.wait/s.n:0})).filter(x=>x.v);
     bars=bars.filter(x=>x.v>=2);
-    $('sumt').textContent=sl+(bars.length?Z('犹豫最久的是第 ','You hesitated longest in '+pl(bars))+top3(bars)+Z(' 小节。练顺以后，换成“跟节奏”再弹一遍。','. Once it feels easy, play again with Keep time.'):'')}
-  const w=cfg.mode==='wait',v=w?stats.reduce((a,x)=>a+x.bad,0):Math.round(tot.filter(n=>n.r===1).length/(tot.length||1)*100),whole=!steps.flat().some(n=>n.r===3),key=cfg.song+cfg.hand+cfg.mode+from+'-'+to,runs=store.get('runs',{}),old=runs[key];
+    const bad=bars.filter(x=>stats[x.i].bad);
+    $('sumt').textContent=sl+(bars.length?(bad.length?Z('错得最多的是第 ','Most mistakes: '+pl(bad))+top3(bad):Z('犹豫最久的是第 ','You hesitated longest in '+pl(bars))+top3(bars))+Z(' 小节。练顺以后，换成“跟节奏”再弹一遍。','. Once it feels easy, play again with Keep time.'):'')}
+  const w=cfg.mode==='wait',v=w?stats.reduce((a,x)=>a+x.bad,0):grade(),whole=!steps.flat().some(n=>n.r===3),key=cfg.song+cfg.hand+(w?'wait':'time')+from+'-'+to,runs=store.get('runs',{}),old=runs[key];
   if(whole){runs[key]=v;store.set('runs',runs)}
-  conclude(bars,bars.filter(x=>!w||stats[x.i].bad).map(x=>x.i),[[Z('用时','Time'),clockOf(spent)],[Z('速度','Speed'),w?'':cfg.speed+'%'],[Z('准确率','Accuracy'),w?Math.round(tot.length/(tot.length+v)*100)+'%':''],[Z('上次','Last time'),whole&&old!==undefined?w?old?Z('错 '+old+' 次',old+(old>1?' mistakes':' mistake')):Z('没有弹错','no mistakes'):old+'%':'']],balance(),w?v===0:v>=95)}
+  conclude(bars,bars.filter(x=>w?tooMany(stats[x.i].bad,stats[x.i].n):tooMany(x.v,tot.filter(n=>n.b===x.i).length)).map(x=>x.i),[[Z('用时','Time'),clockOf(spent)],[Z('速度','Speed'),w?'':cfg.speed+'%'],[Z('准确率','Accuracy'),w?Math.round(tot.length/(tot.length+v)*100)+'%':''],[Z('上次','Last time'),whole&&old!==undefined?w?old?Z('错 '+old+' 次',old+(old>1?' mistakes':' mistake')):Z('没有弹错','no mistakes'):old+'%':'']],balance(),w?v===0:v>=90)}
 const clockOf=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
 // red: bars that went wrong; well: good enough to go on to something harder
 function conclude(bars,red,facts,u,well){
@@ -795,20 +820,28 @@ function conclude(bars,red,facts,u,well){
   if(!cfg.force)u=null;$('sumv').hidden=!u;if(u){const q=$('sumv').querySelectorAll('i');q[0].style.width=u.L/127*100+'%';q[1].style.width=u.R/127*100+'%';const d=u.R-u.L;
     $('sumvt').textContent=d<-3?Z('左手比右手重。一般右手是旋律，左手轻一点，旋律会更清楚。','The left hand is heavier. The tune is usually in the right hand, so a lighter left hand lets it come through.'):d<6?Z('两只手差不多重。右手再突出一点，旋律会更清楚。','Both hands are about equally strong. Bring out the right hand a little more to make the tune clearer.'):Z('右手比左手突出，旋律很清楚。','The right hand stands out, so the tune comes through clearly.')}
   // the next step, once this went well
-  const sec=(song.parts||[]).find(p=>p[0]===to+1),go=!well?null:cfg.mode==='wait'?[Z('换成跟节奏弹','Now keep time'),()=>{cfg.mode='tempo'}]:cfg.speed<100?[Z('速度加到 ','Raise the speed to ')+Math.min(100,cfg.speed+10)+'%',()=>{cfg.speed=Math.min(100,cfg.speed+10)}]:cfg.hand!=='B'?[Z('双手一起弹','Play with both hands'),()=>{cfg.hand='B';cfg.mode='wait'}]:sec?[Z('练下一段','Next section'),()=>{cfg.mode='wait';setRange(sec[0],sec[1])}]:null;
+  const sec=(song.parts||[]).find(p=>p[0]===to+1),rg=from+'-'+to,k0=cfg.song+cfg.hand;
+  if(well&&cfg.mode==='tempo'&&cfg.speed>=100){plog[k0]={...plog[k0],good:{...plog[k0]?.good,[rg]:1}};store.set('log',plog)}
+  // the other hand: does it play here, and does it go well yet?
+  const o=cfg.hand==='R'?'L':'R',ob=[...new Set(song.notes.filter(n=>n.h===o&&n.t>=tA()-1e-4&&n.t<tB()-1e-4).map(n=>n.b))],ready=plog[cfg.song+o]?.good?.[rg]||ob.filter(i=>okBars(cfg.song+o)[i]).length>=ob.length*.8,slowly=()=>{cfg.mode='wait';cfg.speed=Math.min(60,cfg.speed)};
+  const go=!well?null:hard()?[backTo(),goBack]:cfg.mode==='wait'?[Z('换成跟节奏弹','Now keep time'),()=>{cfg.mode='tempo'}]:cfg.speed<100?[Z('速度加到 ','Raise the speed to ')+Math.min(100,cfg.speed+10)+'%',()=>{cfg.speed=Math.min(100,cfg.speed+10)}]:cfg.hand!=='B'&&ob.length?ready?[Z('双手一起，先慢慢弹','Both hands, slowly first'),()=>{slowly();cfg.hand='B'}]:[o==='L'?Z('换左手练','Now the left hand'):Z('换右手练','Now the right hand'),()=>{slowly();cfg.hand=o}]:sec?[Z('练下一段','Next section'),()=>{slowly();setRange(sec[0],sec[1])}]:null;
   $('nxt').hidden=!go;if(go){$('nxt').textContent=go[0];$('nxt').onclick=()=>{$('dsum').close();go[1]();saveCfg();reset();soon()}}
-  $('weak').className=go?'':'main';$('weak').hidden=!bars.length;if(bars.length)$('weak').onclick=()=>{bars.sort((a,b)=>b.v-a.v);const b=bars[0].i;$('dsum').close();cfg.loop=true;setRange(Math.max(1,b),b+2)};
+  $('weak').className=go?'':'main';$('weak').hidden=!bars.length;if(bars.length)$('weak').onclick=()=>{bars.sort((a,b)=>b.v-a.v);const b=bars[0].i;$('dsum').close();const was=hard()?cfg.back:[cfg.song,from,to,cfg.loop];cfg.loop=true;setRange(Math.max(1,b),b+2);cfg.back=was;saveCfg();ui()};
   $('dsum').showModal()}
 // the play button and the space bar; stopping after one or more rounds of a loop offers a summary of them
 function press(){const was=on;toggle();if(!was||on||!cfg.loop||!laps.length)return;
   const w=cfg.mode==='wait',seen=()=>{const q=laps.slice(-10),n=laps.length,z=q.at(-1),bars=Object.entries(lapBad).map(([i,v])=>({i:+i,v}));
   $('sumh').textContent=Z('循环练了 '+n+' 遍','Loop played '+n+(n>1?' times':' time'));$('score').textContent=w?z?Z('错 '+z+' 次',z+(z>1?' mistakes':' mistake')):Z('没有弹错','No mistakes'):z+'%';
   $('sumt').textContent=(n>1?Z('大字是最后一遍。每一遍','The large figure is the last round. ')+(w?Z('错的次数：','Mistakes per round: '):Z('弹中：','Notes hit per round: '))+q.map(x=>w?x:x+'%').join(' → ')+Z('。','. '):'')+(bars.length?Z('最容易出错的是第 ','Most trouble: '+pl(bars))+top3(bars)+Z(' 小节。','.'):'');
-  conclude(bars,bars.map(x=>x.i),[[Z('用时','Time'),clockOf(lapTime)],[Z('速度','Speed'),w?'':cfg.speed+'%']],lapTouch,n>1&&q.slice(-2).every(x=>w?!x:x>=95));laps=[];lapBad={};lapTime=0;lapTouch=null};
+  conclude(bars,bars.filter(x=>tooMany(x.v/n,steps.flat().filter(q=>q.b===x.i).length)).map(x=>x.i),[[Z('用时','Time'),clockOf(lapTime)],[Z('速度','Speed'),w?'':cfg.speed+'%']],lapTouch,n>1&&q.slice(-2).every(x=>w?!x:x>=90));laps=[];lapBad={};lapTime=0;lapTouch=null};
   const b=el('button','',Z('看总结','See summary'));b.onclick=seen;say(Z('已暂停，循环练了 '+laps.length+' 遍。','Paused after '+laps.length+(laps.length>1?' rounds.':' round.')));$('msg').append(b)}
 const top3=b=>[...b].sort((x,y)=>y.v-x.v).slice(0,3).map(x=>x.i+1).sort((x,y)=>x-y).join(Z('、',', '));
-function start(){if(!steps.length)return tell();if(idx>=steps.length||pos>=tB())reset();audio();if(wantsRec()&&!useRec()){want=true;slowDown();ui();tell();return}want=false;on=true;for(const n of steps.flat())if(n.k&&lost(n))n.k=false;if(useRec()){seekRec();playRec()}stepAt=performance.now();armKey='';ui();tell()}
-function toggle(){cutOff=false;if(want&&!on){want=false;ui();tell();return}if(on){on=false;ui();say(Z('已暂停','Paused'))}else start()}
+function rejoin(){ // the pedal in the bars already played stays judged
+  const b=barAt(pos),x=(steps.find(s=>s[0].b>=b)||steps.at(-1))[0].t,old=pedLog.filter(e=>e.p<x-.02),k=skipTo;
+  if(x>=pos&&!steps.some(s=>s[0].t<x-.01&&s.some(n=>n.r&&n.r!==3)))return; // stopped before the first note
+  seek(x,true);skipTo=k;leadTo=x;pedLog=[...old.length?old:[{p:-1e9,d:pedDown}],{p:x-.02,d:pedDown}]}
+function start(){if(!steps.length)return tell();if(idx>=steps.length||pos>=tB())reset();if(halted&&cfg.mode==='tempo')rejoin();halted=false;audio();if(wantsRec()&&!useRec()){want=true;slowDown();ui();tell();return}want=false;on=true;for(const n of steps.flat())if(n.k&&lost(n))n.k=false;if(useRec()){seekRec();playRec()}stepAt=performance.now();armKey='';ui();tell()}
+function toggle(){cutOff=false;if(want&&!on){want=false;ui();tell();return}if(on){on=false;halted=true;ui();say(Z('已暂停','Paused'))}else start()}
 
 /* ---------- microphone ---------- */
 let deaf=0,listener,mbuf,micT=0,rms0=0,guessAt=0;
@@ -840,13 +873,13 @@ setInterval(()=>{
 
 /* ---------- digital piano: USB (Web MIDI) or Bluetooth (BLE-MIDI) ---------- */
 const lastOn=new Map();let usbOn=false,bleOn=false,padOn=false,linkOn=false,relay=null;
-function midiMsg(s,m,v){const t=performance.now();if(relay&&!linkOn&&((s&224)===128||(s&240)===176&&m===64))relay.key([s,m,v]);
+function midiMsg(s,m,v){const t=moved=performance.now();if(relay&&!linkOn&&((s&224)===128||(s&240)===176&&m===64))relay.key([s,m,v]);
   if((s&240)===144&&v){const p=lastOn.get(m)||-1e9;lastOn.set(m,t);if(t-p>25){vel=v;struck(m);vel=0}else down.add(m)}
   else if((s&240)===128||(s&240)===144)release(m) // layered sounds can send a key twice
   else if((s&240)===176&&m===64)pedal(v>=64)}
 let cutOff=false;
 function link(){const was=midiOn;midiOn=usbOn||bleOn||padOn||linkOn;
-  if(was&&!midiOn&&on&&cfg.mode!=='demo'){on=false;cutOff=true;ui();fresh=Z('琴断开了，已暂停。','The piano disconnected, so practice is paused. ')+(cfg.mode==='wait'?Z('连回来会自动继续。','It continues when the piano is back.'):Z('连回来以后按“开始”接着弹。','When it is back, press Start to go on.'))}
+  if(was&&!midiOn&&on&&cfg.mode!=='demo'){on=false;cutOff=halted=true;ui();fresh=Z('琴断开了，已暂停。','The piano disconnected, so practice is paused. ')+(cfg.mode==='wait'?Z('连回来会自动继续。','It continues when the piano is back.'):Z('连回来以后按“开始”接着弹。','When it is back, press Start to go on.'))}
   else if(!was&&midiOn&&cutOff){cutOff=false;if(!on&&cfg.mode==='wait'&&!home&&!document.querySelector('dialog[open]')&&!document.hidden){fresh='';start()}else if(!on)fresh=Z('琴连回来了，按“开始”接着弹。','The piano is back. Press Start to go on.')}
   if(!midiOn){down.clear();for(const n of steps.flat())n.k=false}relay?.state(usbOn||bleOn);if(!on)tell()}
 /* ---------- this computer passes the keys on to an iPad (serve.py) ---------- */
@@ -1186,13 +1219,25 @@ $('esave').onclick=()=>{const o=checkText();if(!o.notes.length){$('warn').textCo
   const s=mine.find(x=>x.id===cfg.song),text=$('txt').value;$('dedit').close();if(s){s.text=text;const ok=store.set('songs',mine);openSong(s.id);if(!ok)say(Z('浏览器存不下这次修改，关闭页面后会丢失。','The browser has no room to save this change. It will be lost when you close the page.'))}else if(add({text:text.replace(/（示例）| \(demo\)/,'')}).lost)say(Z('浏览器存不下，关闭页面后会丢失。','The browser has no room to save this. It will be lost when you close the page.'))};
 $('edel').onclick=()=>{const b=$('edel');if(b.dataset.sure){mine=mine.filter(x=>x.id!==cfg.song);store.set('songs',mine);$('dedit').close();openSong('d0')}else{b.dataset.sure=1;b.textContent=Z('确定删除？','Really delete?');setTimeout(()=>{delete b.dataset.sure;b.textContent=Z('删除这首','Delete this song')},3000)}};
 
+/* ---------- keep the screen on while practising; ten minutes without a key or a touch let it go dark ---------- */
+let moved=-1e9,lock=null,asking=false,film=null;
+const wakeful=()=>!home&&!document.hidden&&(on&&cfg.mode==='demo'||performance.now()-moved<6e5);
+async function wake(){const w=wakeful();
+  if(navigator.wakeLock){if(w&&!lock&&!asking){asking=true;try{const l=lock=await navigator.wakeLock.request('screen');l.onrelease=()=>{if(lock===l)lock=null}}catch{}asking=false}else if(!w&&lock){lock.release();lock=null}}
+  // an iPad opening this over the home network has no such lock; a silent film playing does the same. It rests while the recording plays
+  else if(film){if(w&&!(on&&useRec())){if(film.paused)film.play().catch(()=>{})}else if(!film.paused)film.pause()}}
+setInterval(wake,3000);
+for(const k of['click','keydown'])document.addEventListener(k,()=>{moved=performance.now();
+  if(!navigator.wakeLock&&!film&&!home&&navigator.maxTouchPoints>0){film=document.createElement('video');film.setAttribute('playsinline','');film.title='PianoCoach';film.src='data:video/mp4;base64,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';film.ontimeupdate=()=>{if(film.currentTime>15)film.currentTime=1};film.onended=()=>wake()}
+  wake()});
+
 /* ---------- wiring ---------- */
 $('play').onclick=press;$('mic').onclick=()=>{$('dset').close();mic()};$('set').onclick=()=>{if(on)toggle();$('dset').showModal()};$('imp').onclick=()=>{$('dset').close();on=false;ui();if(!busy)$('istat').textContent='';$('dimp').showModal()};$('edit').onclick=()=>{$('dset').close();openEdit()};
 const bump=d=>{const v=Math.max(25,Math.min(120,cfg.speed+d));$('speed').value=v;$('speed').oninput({target:$('speed')})};$('slow').onclick=()=>bump(-5);$('fast').onclick=()=>bump(5);
 $('song').onchange=e=>openSong(e.target.value);
 for(const k of['mode','hand'])$(k).onclick=e=>{const v=e.target.dataset.v;if(v){if(k==='mode'&&(v==='demo')!==(cfg.mode==='demo'))swapDemo();cfg[k]=v;saveCfg();want=false;reset();if(wantsRec())soon()}};
 $('speed').oninput=e=>{if(wantsRec()&&(on||want)){on=false;want=true}cfg.speed=+e.target.value;saveCfg();ui();if(wantsRec())soon();if(!on)tell()};
-$('sec').onchange=e=>{const[a,b]=e.target.value.split('-');setRange(+a,+b)};
+$('back').onclick=goBack;$('sec').onchange=e=>{const[a,b]=e.target.value.split('-');setRange(+a,+b)};
 $('pout').onchange=e=>{cfg.pout=e.target.checked;saveCfg();const was=on&&cfg.mode==='demo';if(was)on=false;hush();if(was)start();else if(wantsRec())soon();ui();if(!on)tell()};
 $('hold').onchange=e=>{cfg.hold=e.target.value;saveCfg();setHolds();tell()};
 $('touch').onchange=e=>{cfg.force=e.target.checked;saveCfg()};
