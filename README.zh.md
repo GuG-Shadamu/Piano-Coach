@@ -20,7 +20,7 @@
 ## 使用（Windows）
 
 1. 需要 Python 和 Chrome 或 Edge。
-2. 第一次先运行 `build-link.cmd`，生成 `piano-link.exe`（负责连接琴）。
+2. 从 [Releases](https://github.com/GuG-Shadamu/Piano-Coach/releases) 下载 zip 并解压。如果用源代码，第一次先运行 `build-link.cmd`，生成 `piano-link.exe`（负责连接琴）。
 3. 在 Windows 蓝牙设置里和电钢琴配对。
 4. 双击 `start.cmd`。练琴时留着最小化的 Piano 窗口，网页可以关。
 5. 用 iPad：在电脑网页上点“用 iPad 看谱”，会显示要打开的地址。

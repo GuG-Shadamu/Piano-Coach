@@ -24,7 +24,7 @@
 ## Use (Windows)
 
 1. You need Python, and Chrome or Edge.
-2. The first time, run `build-link.cmd`. It makes `piano-link.exe`, which talks to the piano.
+2. Download the zip from [Releases](https://github.com/GuG-Shadamu/Piano-Coach/releases) and unpack it. Or take the source code and, the first time, run `build-link.cmd`. It makes `piano-link.exe`, which talks to the piano.
 3. Pair the digital piano in the Windows Bluetooth settings.
 4. Double-click `start.cmd`. Keep the minimized Piano window open while you practise; the page itself can be closed.
 5. For an iPad, press "Use an iPad" on the computer's page. It shows the address to open.
