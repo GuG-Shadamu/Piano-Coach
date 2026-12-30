@@ -20,7 +20,7 @@ def key():
             return k
     except OSError:
         pass
-    k = ''.join(secrets.choice('abcdefghjkmnpqrstuvwxyz23456789') for _ in range(6))
+    k = ''.join(secrets.choice('abcdefghjkmnpqrstuvwxyz23456789') for _ in range(14))
     with open(KEYFILE, 'w') as f:
         f.write(k)
     return k
@@ -28,6 +28,7 @@ def key():
 
 KEY = key()
 lock = threading.Lock()
+wrong = threading.Lock()    # wrong addresses are answered one at a time, so the key cannot be guessed quickly
 pads, hosts = set(), set()  # one queue per iPad, and one per page open on this computer
 piano = False               # is the piano connected through a page on this computer?
 link = None                 # name of the piano when piano-link.exe has it
@@ -201,7 +202,7 @@ class Base(BaseHTTPRequestHandler):
     def file(self, name):
         name = name or 'index.html'
         ext = os.path.splitext(name)[1].lower()
-        ok = name == 'index.html' or (ext in TYPES and ext != '.html' and name != 'ipad-key.txt' and '/' not in name and '\\' not in name and ':' not in name and not name.startswith('.'))
+        ok = name == 'index.html' or (ext in TYPES and ext != '.html' and name.lower() != 'ipad-key.txt' and '/' not in name and '\\' not in name and ':' not in name and not name.startswith('.'))
         path = os.path.join(HERE, name)
         if not ok or not os.path.isfile(path):
             return self.reply(404)
@@ -282,7 +283,8 @@ class Lan(Base):
     def do_POST(self):
         n = int(self.headers.get('Content-Length') or 0)
         if not secrets.compare_digest(self.path.encode(), f'/{KEY}/relay/play'.encode()) or not 0 < n < 20000:
-            time.sleep(.5)
+            with wrong:
+                time.sleep(.5)
             return self.reply(404)
         self.reply(204 if play(self.rfile.read(n)) else 400)
 
@@ -290,7 +292,8 @@ class Lan(Base):
         p = self.path.split('?')[0].lstrip('/')
         k, _, rest = p.partition('/')
         if not secrets.compare_digest(k.encode(), KEY.encode()):
-            time.sleep(.5)
+            with wrong:
+                time.sleep(.5)
             return self.reply(404)
         if '/' not in p:
             self.send_response(301)

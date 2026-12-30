@@ -9,7 +9,7 @@
 - **Waits for you.** Play at your own pace, or switch to keeping time with the beat.
 - **Shows the fingers.** Left hand in blue, right hand in orange, finger numbers on the notes.
 - **One hand at a time.** Choose left, right or both, any section, and a slower speed.
-- **Checks long notes and the pedal**, not just the first press.
+- **Checks long notes**, not just the first press. With the pedal shown, it also checks your pedalling when you keep time.
 - **Touch (beta, off by default).** Keys fill up to show how hard to play each note and how hard you did. Turn it on in Settings.
 - **Sums up every run**: accuracy, time, trouble spots and what to try next.
 - **Remembers the hard bars.** Every bar turns green or red, so you know what to practise next.
@@ -27,7 +27,9 @@
 2. Download the zip from [Releases](https://github.com/GuG-Shadamu/Piano-Coach/releases) and unpack it. Or take the source code and, the first time, run `build-link.cmd`. It makes `piano-link.exe`, which talks to the piano.
 3. Pair the digital piano in the Windows Bluetooth settings.
 4. Double-click `start.cmd`. Keep the minimized Piano window open while you practise; the page itself can be closed.
-5. For an iPad, press "Use an iPad" on the computer's page. It shows the address to open.
+5. For an iPad, press "Use an iPad" on the computer's page (it reads "Piano connected" once the piano is on). It shows the address to open. If Windows asks about the firewall, allow private networks, or the iPad cannot connect.
+
+Imported songs and progress stay in the browser where you made them, so import on the iPad if you practise there. The music symbols come from Google Fonts; nothing about you or your songs is sent.
 
 It has been used with one piano so far, a Roland NUVOLA-GX over Bluetooth.
 

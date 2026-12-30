@@ -3,12 +3,15 @@ rem Piano practice page: serves this folder to this computer and, with a private
 set URL=http://127.0.0.1:8750/
 curl.exe -s -f -o nul --max-time 2 %URL%relay/info && goto open
 curl.exe -s -f -o nul --max-time 2 %URL% && goto old
-start "Piano - close this window to stop" /min python "%~dp0serve.py"
+rem Python may be there without the "python" command; then the "py" command works.
+set PY=python
+python -c "" >nul 2>nul || set PY=py -3
+start "Piano - close this window to stop" /min %PY% "%~dp0serve.py"
 for /l %%i in (1,1,15) do (
   curl.exe -s -f -o nul --max-time 2 %URL%relay/info && goto open
   ping -n 2 127.0.0.1 >nul
 )
-echo The page did not start. Check that Python is installed.
+echo The page did not start. Check that Python is installed (python.org).
 if not "%~1"=="noopen" pause
 exit /b 1
 :old
