@@ -771,18 +771,23 @@ function inTime(m){const s=secPerBeat(),w=near(),c=windowNotes().filter(n=>n.m==
   const off=(pos-n.t)*s;if(Math.abs(off)<=w)return true;
   const c2=c.filter(x=>Math.abs(x.t-n.t)<.01);for(const x of c2){x.off=off<0?-1:1;if(off>0){x.r=2;x.v=vel}} // too early: may still be put right in time
   felt(n.h,n);flash.set(m,{c:C.ped,t:now+600,v:vel});tell(off<0?Z('弹早了','Too early'):Z('弹晚了','Too late'))}
+// Both hands, wait for me: the notes of both hands have to go down together. A key let go before the other hand has played is asked for again;
+// n.at: when the key was struck (0 = tapped on the screen or heard by the microphone, where holding cannot be told)
+function together(){const st=steps[idx];if(!on||cfg.mode!=='wait'||!st||st.every(n=>n.r)||!st.some(n=>n.h==='L')||!st.some(n=>n.h==='R'))return false;
+  const q=st.filter(n=>n.r===1&&n.at&&!down.has(n.m)&&performance.now()-n.at>400);for(const n of q){n.r=0;n.k=false}
+  if(q.length)tell(Z('两只手要一起按。','Both hands together.'));return q.length>0}
 function played(m,exact){ // a key went down (MIDI, screen, or a confirmed microphone hit)
   if(!on||cfg.mode==='demo'){if(exact){felt('',null,m);flash.set(m,{c:'#b4b9bf',t:performance.now()+250,v:vel})}return}
   if(exact&&cfg.mode==='tempo'&&!inTime(m))return;
-  const c=cfg.mode==='wait'?(steps[idx]||[]):windowNotes().sort((a,b)=>Math.abs(a.t-pos)-Math.abs(b.t-pos)),n=c.find(n=>n.m===m&&!n.r);
+  together();const c=cfg.mode==='wait'?(steps[idx]||[]):windowNotes().sort((a,b)=>Math.abs(a.t-pos)-Math.abs(b.t-pos)),n=c.find(n=>n.m===m&&!n.r);
   if(cfg.mode==='wait'&&exact&&steps[idx]){
     // going back, but this is the key it stopped at before: go on from there
     if(!n&&idx<ahead&&steps[ahead]&&!c.some(x=>x.m===m)&&steps[ahead].some(x=>x.m===m)){jumpAhead();return played(m,exact)}
     const miss=!n&&!c.some(x=>x.m===m);if(miss||tries.length||idx<ahead)tries.push({m,miss,b:steps[idx][0].b});
     if(miss){wrong(m);if(goneBack())flash.set(m,{c:C.ok,t:performance.now()+(vel?600:260),v:vel,b:performance.now()});if(tries.length>16)tries.shift();return}
     if(tries.length>8&&!tries.slice(-8).some(x=>x.miss))tries=idx<ahead?tries.slice(-8):[]}
-  if(n){const q=c.filter(x=>x!==n&&x.m===m&&!x.r&&Math.abs(x.t-n.t)<.01);for(const x of q){x.r=1;if(cfg.mode==='tempo')stats[x.b].hit++}n.r=1;n.v=vel;felt(n.h,n);flash.set(m,{c:C.ok,t:performance.now()+(vel?600:260),v:vel,b:performance.now()});if(cfg.mode==='tempo'){stats[n.b].hit++;if(oops&&performance.now()-oops>1500)tell()}else{const e=holding(n.t).filter(y=>due(y,n.t)&&(cfg.hold==='strict'||y.slipAt<0));for(const y of e)slip(y,idx);next();if(e.length&&on&&cfg.hold!=='strict')tell(e.map(who).join(Z('、',', '))+Z(' 松早了，算错一次。',' released too early. That counts as a mistake.'))}}
-  else if(exact&&!c.some(n=>n.m===m))wrong(m)}
+  if(n){const q=c.filter(x=>x!==n&&x.m===m&&!x.r&&Math.abs(x.t-n.t)<.01);for(const x of q){x.r=1;if(cfg.mode==='tempo')stats[x.b].hit++}n.r=1;n.v=vel;for(const x of[n,...q])x.at=down.has(m)?performance.now():0;felt(n.h,n);flash.set(m,{c:C.ok,t:performance.now()+(vel?600:260),v:vel,b:performance.now()});if(cfg.mode==='tempo'){stats[n.b].hit++;if(oops&&performance.now()-oops>1500)tell()}else{const e=holding(n.t).filter(y=>due(y,n.t)&&(cfg.hold==='strict'||y.slipAt<0));for(const y of e)slip(y,idx);next();if(e.length&&on&&cfg.hold!=='strict')tell(e.map(who).join(Z('、',', '))+Z(' 松早了，算错一次。',' released too early. That counts as a mistake.'))}}
+  else if(exact&&!c.some(n=>n.m===m))wrong(m);else for(const x of c)if(x.m===m&&x.at)x.at=performance.now()}
 // ---- Wait for me: after a slip people often start again a little earlier. tries: the keys since the first one that did not fit;
 // ahead: the step reached before going back (0 = not going back)
 // lag: how far it went back last, in case the music repeats and it took the wrong round.
@@ -804,7 +809,7 @@ function goneBack(){ // do the latest keys, two of them unexpected, run along th
   if(!best&&lag&&ahead>idx)for(let a=0;a<tries.length-1&&!best;a++){const q=tries.slice(a);if(q.filter(x=>x.miss).length<2)break;for(let j=idx+1;j<=Math.min(steps.length-1,ahead)&&!best;j++)best=along(q,j,steps.length)}
   if(!best)return false;
   for(const x of best.q)if(x.miss)stats[x.b].bad--; // those were no mistakes
-  steps.forEach((st,i)=>{for(const n of st){n.k=false;if(i<=Math.max(top,best.s))n.r=i<best.s||i===best.s&&best.did.has(n.m)?(n.r===3?3:1):0}});
+  steps.forEach((st,i)=>{for(const n of st){n.k=false;if(i<=Math.max(top,best.s)){n.r=i<best.s||i===best.s&&best.did.has(n.m)?(n.r===3?3:1):0;n.at=i===best.s?performance.now():0}}});
   for(let k=top;k<best.s;k++)stats[steps[k][0].b].n++;
   ahead=best.s>=top?0:top;lag=ahead?top-best.s:0;idx=best.s;tries=[];stepAt=performance.now();
   if(steps[idx].every(n=>n.r))next();else tell();return true}
@@ -1127,11 +1132,11 @@ function draw(){
   if(cfg.ped){g.lineWidth=1;g.strokeStyle=g.fillStyle=C.ped;g.font='13px '+FONT;g.textAlign='right';
     const mark=(t,l)=>{const y=ky-(t-pos)*ppb;if(y<sh||y>ky)return;g.globalAlpha=.3;g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();g.globalAlpha=1;const tw=g.measureText(l).width+18;g.fillStyle='#2b2723';rr(W-tw-8,y-12,tw,24,8);g.fill();g.fillStyle=C.ped;g.textBaseline='middle';g.fillText(l,W-17,y+1);g.textBaseline='alphabetic'};
     peds.forEach((x,i)=>{mark(x.t,adj(i)?Z('换踏板','change'):Z('踩下','down'));if(!(i+1<peds.length&&adj(i+1)))mark(x.e,Z('抬起','up'))});g.setLineDash([]);g.lineWidth=1}
-  const nextSet=new Map();if(cfg.mode==='wait'){if(on&&steps[idx])for(const n of holding(steps[idx][0].t))if(n.need>=steps[idx][0].t-.01)nextSet.set(n.m,n);for(const n of steps[idx]||[])if(!n.r)nextSet.set(n.m,n)}
+  const nextSet=new Map();if(cfg.mode==='wait'){if(on&&steps[idx])for(const n of holding(steps[idx][0].t))if(n.need>=steps[idx][0].t-.01)nextSet.set(n.m,n);for(const n of steps[idx]||[])if(!n.r||on&&n.r===1&&n.at)nextSet.set(n.m,n)}
   else for(const n of song.notes)if(active(n)&&n.t<=pos+.02&&n.t+n.d*.9>pos&&pos>=tA()-.02)nextSet.set(n.m,n);
   if(cfg.force){wanted(0);hills(ky,laneH,ww,nextSet,now,0)}
   for(const n of song.notes){const k=by.get(n.m),y=ky-(n.t-pos)*ppb,h=Math.max(n.f?24:10,n.d*ppb-3);if(!k||y-h>ky||y<sh)continue;
-    const nw=Math.max(22,Math.min(k.w-4,44)),nx=k.x+(k.w-nw)/2,a=active(n)&&n.t>=tA()-.001&&n.t<tB()-.001;if(n.r===1&&y>=ky-1&&!(n.k&&n.need&&n.need>=pos-.01))continue;
+    const nw=Math.max(22,Math.min(k.w-4,44)),nx=k.x+(k.w-nw)/2,a=active(n)&&n.t>=tA()-.001&&n.t<tB()-.001;if(n.r===1&&y>=ky-1&&!(on&&cfg.mode==='wait'&&n.at&&steps[idx]?.includes(n))&&!(n.k&&n.need&&n.need>=pos-.01))continue;
     g.globalAlpha=a?1:.25;g.fillStyle=n.r===2?C.bad:n.r===1?C.ok:C[n.h];rr(nx,y-h,nw,h,8);g.fill();if(a&&on&&cfg.mode==='wait'&&steps[idx]?.includes(n)&&!n.r){g.lineWidth=2.5;g.strokeStyle='#fffaf0';g.stroke()}
     if(a){g.globalAlpha=1;g.textAlign='center';const fs=Math.min(17,k.w*.52),cx=k.x+k.w/2,l=cfg.names==='none'||fs<=8?'':nm(n.m,n.a);let by=y-5;
       if(n.f){const q=k.w>=30?20:17;g.fillStyle=INK;g.font='700 '+q+'px '+FONT;g.fillText(n.f,cx,y-7);by=y-7-q}
@@ -1148,7 +1153,7 @@ function draw(){
     lip=Math.max(5,kk*.055),bh=kk*.61,face=Math.max(4,kk*.05);
   const last=[];  // drawn after all keys, so that no black key covers it
   for(const pass of[0,1])for(const k of keys){if(k.b!==pass)continue;
-    const n=nextSet.get(k.m),f0=flash.get(k.m),f=f0?.b&&n&&now-f0.b>260?null:f0,c=f&&f.t>now?f.c:n?C[n.h]:null,h=k.b?bh:kk-lip,x=k.x,w=k.w,x1=x+w,down=!!(f&&f.t>now)||!!(n&&cfg.mode!=='wait');
+    const n=nextSet.get(k.m),f0=flash.get(k.m),f=f0?.b&&n&&now-f0.b>260?null:f0,c=f&&f.t>now?f.c:n?cfg.mode==='wait'&&n.r===1&&steps[idx]?.includes(n)?C.ok:C[n.h]:null,h=k.b?bh:kk-lip,x=k.x,w=k.w,x1=x+w,down=!!(f&&f.t>now)||!!(n&&cfg.mode!=='wait');
     if(k.b){
       const e=T+bh,d=down?2:0,m=w*.13,sh2=down?w*.1:w*.24;
       g.fillStyle='#00000030';quad(x+w*.1,x1+sh2,T,e+4);g.fill();g.fillStyle='#00000040';quad(x+w*.1,x1+sh2*.5,T,e+2);g.fill();   // its shadow on the white keys
@@ -1198,7 +1203,7 @@ function tick(){
   if(on&&song&&!drag){spent+=dt;
     if(useRec()&&rec.paused&&!rec.ended){seekRec();playRec()}
     const v=1/secPerBeat();
-    if(cfg.mode==='wait'){const g0=steps[idx]?.[0].t??pos;if(pos<g0)pos=Math.min(g0,pos+dt*Math.max(v,(g0-pos)*6));else if(pos>g0)pos=Math.max(g0,pos-dt*Math.max(v,(pos-g0)*9));
+    if(cfg.mode==='wait'){together();const g0=steps[idx]?.[0].t??pos;if(pos<g0)pos=Math.min(g0,pos+dt*Math.max(v,(g0-pos)*6));else if(pos>g0)pos=Math.max(g0,pos-dt*Math.max(v,(pos-g0)*9));
       // nothing left to press here, for instance after a pause while a lost key was asked for
       if(steps[idx]?.every(n=>n.r)&&!(cfg.hold==='strict'&&holding(g0).some(lost)))next()}
     else{
