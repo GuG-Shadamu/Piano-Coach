@@ -146,10 +146,15 @@ dialog h3{margin:24px 0 4px;font-size:18px;font-weight:600}dialog ol{margin:10px
   <div class="opt"><label for="names" data-en="Note names">音名</label><select id="names"><option value="abc">C D E</option><option value="do">do re mi</option><option value="num">1 2 3</option><option value="none" data-en="None">不显示</option></select></div>
   <div class="opt"><label for="ped" data-en="Show pedal">显示踏板</label><input type="checkbox" id="ped"></div>
   <div class="opt"><label for="touch"><span><span data-en="Show how hard keys are struck (beta)">显示按键轻重（测试版）</span><small data-en="The higher the hill above a key, the harder the stroke. Dashed: suggested.">琴键上的小山越高，弹得越重。虚线是建议的轻重。</small></span></label><input type="checkbox" id="touch"></div>
+  <div class="opt" id="feell"><label for="feel"><span><span data-en="Loud and soft by my own touch">轻重按我的手感来定</span><small id="feels"></small></span></label><button id="feel"></button></div>
   <div class="opt"><label for="metro" data-en="Metronome">节拍器</label><input type="checkbox" id="metro"></div>
   <div class="opt" id="poutl" hidden><label for="pout" data-en="Play demos on the piano, not the recording">示范从琴出声（不用视频原声）</label><input type="checkbox" id="pout"></div>
   <div class="row"><button id="imp" data-en="Import score">导入谱子</button><button id="edit" data-en="Edit score">改谱</button><button id="mic" aria-pressed="false" data-en="Turn on microphone">打开麦克风</button></div>
   <div class="row"><button class="main" data-close data-en="Done">完成</button></div>
+</dialog>
+<dialog id="dfeel">
+  <h2 id="feelh"></h2><p id="feelp"></p><div class="cells" id="feelc"></div><p id="feelw" role="status"></p>
+  <div class="row"><button class="main" id="feela" data-en="Start over">重新来</button><button id="feel0" data-en="Use the standard scale">用回通用标准</button><button data-close data-en="Close">关闭</button></div>
 </dialog>
 <dialog id="dimp">
   <h2 data-en="Import your score">导入你的谱子</h2>
@@ -558,6 +563,20 @@ function release(m){down.delete(m);if(!on||cfg.mode==='demo'||pedDown)return;
 // a key of the connected piano went down; putting a lost key back is not a wrong note
 // vel: how hard the key now going down was struck (1-127; 0 = unknown, as on the screen or by microphone)
 let vel=0;const loud=v=>v?Math.max(.12,Math.min(1,(v-15)/90)):.6;
+// The player's own touch: how hard soft, normal and loud playing come out on this piano. The marks in a score are turned into it, and
+// what is played is turned back, so p, mf and f mean the same for a light and for a heavy hand.
+let feel=store.get('feel',null),trying=null;const FEEL=[56,74,94];
+const along3=(v,a,b)=>v<a[0]?v/a[0]*b[0]:v<a[1]?b[0]+(v-a[0])*(b[1]-b[0])/(a[1]-a[0]):b[1]+(v-a[1])*(b[2]-b[1])/(a[2]-a[1]);
+const evened=v=>feel?Math.max(1,Math.min(127,along3(v,feel,FEEL))):v,asMine=v=>feel?Math.max(1,Math.min(127,along3(v,FEEL,feel))):v;
+function showFeel(){const n=trying?trying.length-1:3,q=trying?.[n]||[];
+  $('feelh').textContent=n>2?Z('记住了','Got it'):[Z('第 1 步：轻轻地弹 8 下','Step 1: 8 soft notes'),Z('第 2 步：像平时那样弹 8 下','Step 2: 8 notes the way you usually play'),Z('第 3 步：弹响一点，8 下','Step 3: 8 loud notes')][n];
+  $('feelp').textContent=n>2?Z('以后的轻和响，都按你刚才的手感来算。','Soft and loud are now measured by your own touch.'):[Z('随便哪个键都行，像怕吵醒别人那样弹。','Any keys. Play as if someone were asleep next door.'),Z('不用特意控制，平时怎么弹就怎么弹。','Do not think about it, just play.'),Z('弹得有力就行，手不要绷紧，也不用砸。','Firm, but keep the hand loose. No need to bang.')][n];
+  $('feelc').replaceChildren(...n>2?[]:Array.from({length:8},(_,i)=>{const e=document.createElement('i');if(i<q.length)e.style.background='var(--ok)';return e}))}
+function feelStart(){trying=[[]];$('feelw').textContent=midiOn?'':Z('要先连上琴，才听得出你弹得多重。','Connect the piano first. Without it the strength cannot be heard.');showFeel()}
+function feelKey(v){const q=trying.at(-1);$('feelw').textContent='';q.push(v);if(q.length<8){showFeel();return}
+  const mid=q=>{const s=q.slice().sort((a,b)=>a-b);return(s[3]+s[4])/2},m=trying.map(mid),n=m.length;
+  if(n>1&&m[n-1]<m[n-2]+4){trying[n-1]=[];$('feelw').textContent=n===2?Z('和刚才轻的差不多。再弹 8 下，比刚才重一点。','That was about as soft as before. Play 8 more, a little firmer.'):Z('和平时差不多。再弹 8 下，比刚才再响一点。','That was about the same as usual. Play 8 more, a little louder.');showFeel();return}
+  if(n<3)trying.push([]);else{feel=m;store.set('feel',m);trying=null;stroke.clear();cfg.force=true;saveCfg();ui()}showFeel()}
 const stroke=new Map(),gauge=v=>Math.max(.1,Math.min(1,(v-26)/76));
 function felt(h,n,m){if(vel){stroke.set(n?n.m:m,{v:vel,h,t:performance.now(),want:n&&song.loud?.marked?strength(n):0});}}
 // average strength of each hand in what has just been played; null when there is too little to compare
@@ -585,7 +604,7 @@ function reset(keep){
 function ui(){
   for(const k of['mode','hand'])for(const b of $(k).children)b.setAttribute('aria-pressed',b.dataset.v===cfg[k]);
   $('speed').value=cfg.speed;$('spv').textContent=cfg.speed+'%';$('from').value=from;$('to').value=to;$('from').max=$('to').max=song.bars.length;
-  $('back').hidden=!hard();if(hard())$('back').textContent=backTo();$('loop').checked=cfg.loop;$('metro').checked=cfg.metro;$('ped').checked=cfg.ped;$('touch').checked=cfg.force;$('names').value=cfg.names;$('hold').value=cfg.hold;$('pout').checked=cfg.pout;$('play').textContent=on||want?Z('暂停','Pause'):Z('开始','Start');document.body.classList.toggle('play',on||want||again)}
+  $('back').hidden=!hard();if(hard())$('back').textContent=backTo();$('loop').checked=cfg.loop;$('metro').checked=cfg.metro;$('ped').checked=cfg.ped;$('touch').checked=cfg.force;$('feel').textContent=feel?Z('重新定','Set again'):Z('开始定','Set it');$('feels').textContent=feel?Z('已经定好了。换了琴或触键设置，要重新定一次。','Set. Do it again if you change the piano or its key touch.'):Z('轻、平时、响各弹 8 下，大约半分钟。','8 notes soft, 8 as usual, 8 loud. About half a minute.');$('names').value=cfg.names;$('hold').value=cfg.hold;$('pout').checked=cfg.pout;$('play').textContent=on||want?Z('暂停','Pause'):Z('开始','Start');document.body.classList.toggle('play',on||want||again)}
 const nm=(m,f)=>{const flat=f<0,s=spell(m,flat),i=((s.s%7)+7)%7,ac=s.a>0?'♯':s.a<0?'♭':'';
   return cfg.names==='do'?['do','re','mi','fa','sol','la','si'][i]+ac:cfg.names==='num'?(i+1)+ac:LET[i]+ac};
 const full=n=>{const z=cfg.names==='none'?'abc':cfg.names,o=cfg.names;cfg.names=z;const r=nm(n.m,n.a)+(z==='abc'?Math.floor(n.m/12)-1:'');cfg.names=o;return r};
@@ -662,7 +681,7 @@ function pump(){
     ev.push([now+Math.max(0,t)+(adj(po.k)?110:0),176,64,127],[now+msTo(Math.min(x.e,end)),176,64,0])}
   for(;po.i<steps.length;po.i++){const t=msTo(steps[po.i][0].t);if(t>450)break;
     for(const n of steps[po.i]){let e=n.t+n.d;for(const y of song.notes)if(y.m===n.m&&y.t>n.t+.01&&y.t<e&&active(y))e=y.t;
-      ev.push([now+Math.max(0,t),144,n.m,Math.round(strength(n))],[now+Math.max(t+40,msTo(e)-25),128,n.m,0])}}
+      ev.push([now+Math.max(0,t),144,n.m,Math.round(asMine(strength(n)))],[now+Math.max(t+40,msTo(e)-25),128,n.m,0])}}
   if(ev.length)post({sid:po.sid,now,ev:ev.map(e=>[Math.round(e[0]*10)/10,e[1],e[2],e[3]])})}
 // the recording for the chosen speed: the original from 100% up, below that a slowed copy (k = how much it is slowed)
 const useRec=()=>{if(!wantsRec())return false;const x=cfg.speed>=100?{e:rec0,k:1}:slow.get(cfg.speed);if((x?.e||null)!==rec){rec?.pause();rec=x?.e||null;rk=x?.k||1}return !!rec};
@@ -906,7 +925,7 @@ setInterval(()=>{
 /* ---------- digital piano: USB (Web MIDI) or Bluetooth (BLE-MIDI) ---------- */
 const lastOn=new Map();let usbOn=false,bleOn=false,padOn=false,linkOn=false,relay=null;
 function midiMsg(s,m,v){const t=moved=performance.now();if(relay&&!linkOn&&((s&224)===128||(s&240)===176&&m===64))relay.key([s,m,v]);
-  if((s&240)===144&&v){const p=lastOn.get(m)||-1e9;lastOn.set(m,t);if(t-p>25){vel=v;struck(m);vel=0}else down.add(m)}
+  if((s&240)===144&&v){const p=lastOn.get(m)||-1e9;lastOn.set(m,t);if(t-p>25){if(trying){feelKey(v);return}vel=evened(v);struck(m);vel=0}else down.add(m)}
   else if((s&240)===128||(s&240)===144)release(m) // layered sounds can send a key twice
   else if((s&240)===176&&m===64)pedal(v>=64)}
 let cutOff=false;
@@ -1272,6 +1291,7 @@ $('speed').oninput=e=>{if(wantsRec()&&(on||want)){on=false;want=true}cfg.speed=+
 $('back').onclick=goBack;$('sec').onchange=e=>{const[a,b]=e.target.value.split('-');setRange(+a,+b)};
 $('pout').onchange=e=>{cfg.pout=e.target.checked;saveCfg();const was=on&&cfg.mode==='demo';if(was)on=false;hush();if(was)start();else if(wantsRec())soon();ui();if(!on)tell()};
 $('hold').onchange=e=>{cfg.hold=e.target.value;saveCfg();setHolds();tell()};
+$('feel').onclick=()=>{$('dset').close();feelStart();$('dfeel').showModal()};$('feela').onclick=feelStart;$('feel0').onclick=()=>{feel=null;store.set('feel',null);$('dfeel').close();ui()};$('dfeel').addEventListener('close',()=>{trying=null});
 $('touch').onchange=e=>{cfg.force=e.target.checked;saveCfg()};
 $('names').onchange=e=>{cfg.names=e.target.value;saveCfg();tell()};
 for(const k of['loop','metro'])$(k).onchange=e=>{cfg[k]=e.target.checked;saveCfg()};
