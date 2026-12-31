@@ -91,6 +91,10 @@ input[type=number]{width:64px;min-height:44px;border:1px solid var(--rule);borde
 .opt{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:8px 0;min-height:60px;border-bottom:1px solid var(--rule)}.opt label{flex:1;white-space:normal}
 .opt small{display:block;font-size:14px;color:var(--soft)}
 .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+#bars{display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:6px;max-height:46vh;overflow:auto;padding:3px;margin:12px -3px 0;-webkit-overflow-scrolling:touch}
+#bars button{padding:0;font-variant-numeric:tabular-nums;border-bottom:4px solid transparent}#bars .k1{border-bottom-color:var(--ok)}#bars .h1{border-bottom-color:var(--bad)}
+#bars [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:600}
+#pickok:disabled{opacity:.4;cursor:default}
 #drop{background:var(--wash);border-radius:6px;padding:18px 16px;margin-top:12px}
 @media(hover:none){#drop{background:none;padding:0}}
 dialog h3{margin:24px 0 4px;font-size:18px;font-weight:600}dialog ol{margin:10px 0 0;padding-left:22px}dialog li{margin:10px 0}
@@ -151,6 +155,11 @@ dialog h3{margin:24px 0 4px;font-size:18px;font-weight:600}dialog ol{margin:10px
   <div class="opt" id="poutl" hidden><label for="pout" data-en="Play demos on the piano, not the recording">示范从琴出声（不用视频原声）</label><input type="checkbox" id="pout"></div>
   <div class="row"><button id="imp" data-en="Import score">导入谱子</button><button id="edit" data-en="Edit score">改谱</button><button id="mic" aria-pressed="false" data-en="Turn on microphone">打开麦克风</button></div>
   <div class="row"><button class="main" data-close data-en="Done">完成</button></div>
+</dialog>
+<dialog id="dbars">
+  <h2 data-en="Choose bars">选小节</h2><p id="barsay" role="status"></p><div id="bars"></div>
+  <p><small data-en="Green: went well. Red: needs more practice.">绿色弹得好，红色要多练。</small></p>
+  <div class="row"><button class="main" id="pickok" data-en="Practise these">就练这里</button><button id="pickall" data-en="Whole song">练整首</button><button data-close data-en="Cancel">取消</button></div>
 </dialog>
 <dialog id="dfeel">
   <h2 id="feelh"></h2><p id="feelp"></p><div class="cells" id="feelc"></div><p id="feelw" role="status"></p>
@@ -530,12 +539,21 @@ function remember(){
     any=true;if(v>=1)delete ok[i];else if(!v)if(stats.mode!=='wait'||s.n>=(cnt[i]||0))ok[i]=1;const x=+((q[i]===undefined?v:q[i]*.5+Math.min(6,v)*.5)).toFixed(2);if(x<.2)delete q[i];else q[i]=x});
   if(any){store.set('hist',hist);plog[stats.key.slice(0,-1)]={t:Date.now(),hand:stats.key.at(-1)};plog[stats.key]={...plog[stats.key],ok};store.set('log',plog)}}
 function fillSec(){
-  const L=song.bars.length,z=L>16?8:4,ps=song.parts?.length?song.parts:L>z?Array.from({length:Math.ceil(L/z)},(_,i)=>[i*z+1,Math.min(L,i*z+z)]):[],o=[new Option(Z('全曲','Whole song'),'1-'+L)];
+  const L=song.bars.length,z=L>16?8:4,ps=song.parts?.length?song.parts:L>z?Array.from({length:Math.ceil(L/z)},(_,i)=>[i*z+1,Math.min(L,i*z+z)]):[],o=[new Option(Z('全曲','Whole song'),'1-'+L),new Option(Z('自己选小节…','Choose bars…'),'pick')];
   ps.forEach((p,i)=>o.push(new Option(Z('第 ','Section ')+(i+1)+Z(' 段（',' (bars ')+p[0]+'–'+p[1]+Z(' 小节）',')'),p[0]+'-'+p[1])));
   let b=-1;for(let i=0;i<L;i++)if(heat(i)>=.7&&(b<0||heat(i)>heat(b)))b=i;
   if(b>=0){const a=Math.max(1,b),c=Math.min(L,b+2);o.push(new Option(Z('最近最难（','Hardest lately (bars ')+a+'–'+c+Z(' 小节）',')'),a+'-'+c))}
   cells($('cells'),cfg.song,cfg.hand,from,to);
-  const v=from+'-'+to;if(!o.some(x=>x.value===v))o.push(new Option(Z('自选（','Custom (bars ')+from+'–'+to+Z(' 小节）',')'),v));$('sec').replaceChildren(...o);$('sec').value=v}
+  const v=from+'-'+to;if(!o.some(x=>x.value===v))o.push(new Option(from===to?Z('第 '+from+' 小节','Bar '+from):Z('第 '+from+'–'+to+' 小节','Bars '+from+'–'+to),v));$('sec').replaceChildren(...o);$('sec').value=v}
+// choosing bars by tapping them: the first and the last; a further tap starts again
+let pa=0,pb=0;
+function showBars(){[...$('bars').children].forEach((b,i)=>b.setAttribute('aria-pressed',i+1>=pa&&i+1<=pb));$('pickok').disabled=!pa;
+  $('barsay').textContent=!pa?Z('点开头的小节，再点结尾的小节。只练一个小节，点一下就行。','Tap the first bar, then the last. For a single bar, tap it once.'):pa===pb?Z('第 '+pa+' 小节。要多选几个，再点结尾的小节。','Bar '+pa+'. For more bars, tap the last one.'):Z('第 '+pa+'–'+pb+' 小节，共 '+(pb-pa+1)+' 个。想重选，再点一个小节。','Bars '+pa+'–'+pb+', '+(pb-pa+1)+' in all. Tap a bar to start again.')}
+function pickBars(){
+  if(on||want)toggle();const L=song.bars.length,ok=okBars(cfg.song+cfg.hand);[pa,pb]=from===1&&to===L?[0,0]:[from,to];let first=false;
+  $('bars').replaceChildren(...song.bars.map((_,i)=>{const b=el('button',heat(i)>=.7?'h1':ok[i]?'k1':'',i+1),n=i+1;b.setAttribute('aria-label',Z('第 '+n+' 小节','Bar '+n));
+    b.onclick=()=>{if(first&&pa===pb&&n!==pa){pa=Math.min(pa,n);pb=Math.max(pb,n);first=false}else{pa=pb=n;first=true}showBars()};return b}));
+  showBars();$('dbars').showModal();const c=$('bars').children[Math.max(0,pa-1)];c.focus({preventScroll:true});$('bars').scrollTop=c.offsetTop-$('bars').offsetTop-60}
 // keyboard range: what the passage being practised needs, starting and ending where a group of black keys does
 function range(){
   let ns=steps.flat();if(!ns.length)ns=song.notes;
@@ -1293,7 +1311,8 @@ const bump=d=>{const v=Math.max(25,Math.min(120,cfg.speed+d));$('speed').value=v
 $('song').onchange=e=>openSong(e.target.value);
 for(const k of['mode','hand'])$(k).onclick=e=>{const v=e.target.dataset.v;if(v){if(k==='mode'&&(v==='demo')!==(cfg.mode==='demo'))swapDemo();cfg[k]=v;saveCfg();want=false;reset();if(wantsRec())soon()}};
 $('speed').oninput=e=>{if(wantsRec()&&(on||want)){on=false;want=true}cfg.speed=+e.target.value;saveCfg();ui();if(wantsRec())soon();if(!on)tell()};
-$('back').onclick=goBack;$('sec').onchange=e=>{const[a,b]=e.target.value.split('-');setRange(+a,+b)};
+$('back').onclick=goBack;$('sec').onchange=e=>{if(e.target.value==='pick'){e.target.value=from+'-'+to;return pickBars()}const[a,b]=e.target.value.split('-');setRange(+a,+b)};
+$('pickok').onclick=()=>{$('dbars').close();setRange(pa,pb)};$('pickall').onclick=()=>{$('dbars').close();setRange(1,song.bars.length)};
 $('pout').onchange=e=>{cfg.pout=e.target.checked;saveCfg();const was=on&&cfg.mode==='demo';if(was)on=false;hush();if(was)start();else if(wantsRec())soon();ui();if(!on)tell()};
 $('hold').onchange=e=>{cfg.hold=e.target.value;saveCfg();setHolds();tell()};
 $('feel').onclick=()=>{$('dset').close();feelStart();$('dfeel').showModal()};$('feela').onclick=feelStart;$('feel0').onclick=()=>{feel=null;store.set('feel',null);$('dfeel').close();ui()};$('dfeel').addEventListener('close',()=>{trying=null});
